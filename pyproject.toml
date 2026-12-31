@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tempowright"
+version = "0.1.0"
+description = "Teacher Tempo: acoustic-linguistic non-uniform speech slowing for Mozilla Data Collective / DrivenData #91 (Speaking Fast and Slow)."
+readme = "README.md"
+license = { text = "MPL-2.0" }
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "soundfile>=0.12",
+    "onnxruntime>=1.18",
+    "faster-whisper>=1.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+tempowright = "tempowright.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

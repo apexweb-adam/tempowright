@@ -1,0 +1,84 @@
+{
+  "version": "0.1.0",
+  "params": {
+    "w_transient": 0.5304,
+    "w_fricative": 0.78,
+    "w_function_voiced": 0.8536,
+    "w_content_voiced": 1.0,
+    "w_valley_expand": 1.65,
+    "phrase_valley_boost": 0.85,
+    "pause_share_base": 0.0634,
+    "pause_share_cefr": 0.0328,
+    "pause_share_words": 0.03,
+    "pause_share_punct": 0.0244,
+    "pause_share_min": 0.0,
+    "pause_share_max": 0.12,
+    "max_single_pause_s": 0.115,
+    "min_single_pause_s": 0.04
+  },
+  "ensemble_checkpoints": [
+    {
+      "w_transient": 0.5304,
+      "w_fricative": 0.78,
+      "w_function_voiced": 0.8536,
+      "w_content_voiced": 1.0,
+      "w_valley_expand": 1.65,
+      "phrase_valley_boost": 0.85,
+      "pause_share_base": 0.0628,
+      "pause_share_cefr": 0.0316,
+      "pause_share_words": 0.0292,
+      "pause_share_punct": 0.0241,
+      "pause_share_min": 0.0,
+      "pause_share_max": 0.12,
+      "max_single_pause_s": 0.115,
+      "min_single_pause_s": 0.04
+    },
+    {
+      "w_transient": 0.5304,
+      "w_fricative": 0.78,
+      "w_function_voiced": 0.8536,
+      "w_content_voiced": 1.0,
+      "w_valley_expand": 1.65,
+      "phrase_valley_boost": 0.85,
+      "pause_share_base": 0.0635,
+      "pause_share_cefr": 0.0336,
+      "pause_share_words": 0.0298,
+      "pause_share_punct": 0.0241,
+      "pause_share_min": 0.0,
+      "pause_share_max": 0.12,
+      "max_single_pause_s": 0.115,
+      "min_single_pause_s": 0.04
+    },
+    {
+      "w_transient": 0.5304,
+      "w_fricative": 0.78,
+      "w_function_voiced": 0.8536,
+      "w_content_voiced": 1.0,
+      "w_valley_expand": 1.65,
+      "phrase_valley_boost": 0.85,
+      "pause_share_base": 0.0639,
+      "pause_share_cefr": 0.0333,
+      "pause_share_words": 0.0309,
+      "pause_share_punct": 0.025,
+      "pause_share_min": 0.0,
+      "pause_share_max": 0.12,
+      "max_single_pause_s": 0.115,
+      "min_single_pause_s": 0.04
+    }
+  ],
+  "filter_report": {
+    "total_pairs": 38,
+    "kept_pairs": 36,
+    "rejected_pairs": 2,
+    "rejection_reasons": {
+      "extreme_slow_ratio": 2
+    }
+  },
+  "fit_stats": {
+    "clean_pairs": 36.0,
+    "empirical_pause_share_median": 0.1842,
+    "empirical_voiced_expansion_median": 1.3596,
+    "empirical_unvoiced_expansion_median": 1.349,
+    "ensemble_checkpoints": 3.0
+  }
+}

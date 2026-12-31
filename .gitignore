@@ -1,0 +1,28 @@
+# Python / virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Internal working notes & private local audit demos (never commit!)
+notes/
+data/raw/
+data/interim/
+data/processed/
+demo_local/
+*.zip
+
+# Downloaded pretrained weights (reproducible via scripts/download_models.sh)
+models/wavlm-base-plus-sv-onnx/
+models/faster-whisper-tiny-en/
+models/utmos22_strong_step7459_v1.pt
+models/wavlm-base-plus-sv/
+
+# Local caches and temporary outputs
+.cache/
+.tmp/
+*.log
+.DS_Store

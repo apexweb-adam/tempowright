@@ -1,0 +1,19 @@
+clip_id	speaker_id	sentence_id	sentence	cefr_level	natural_path	natural_duration_s
+b516d057-fc29-57d5-8abe-2c886efb924b	syn_spk_us_joe	f341e775-3b45-5c6d-bc81-603fb7a79b92	This is my friend Tom from London.	A1	natural/b516d057-fc29-57d5-8abe-2c886efb924b.wav	1.757
+1df1ee66-863a-5095-8529-30ab280e067b	syn_spk_us_joe	b6b4574f-3e08-594f-8f36-f15288a4d60a	The coffee shop opens at seven every morning.	A1	natural/1df1ee66-863a-5095-8529-30ab280e067b.wav	2.502
+b93f2023-7fb4-5fac-b613-1aa186eb3338	syn_spk_us_joe	8bd761ac-e521-530b-87ed-2b587258f187	Please bring your notebook to the front desk.	A1	natural/b93f2023-7fb4-5fac-b613-1aa186eb3338.wav	1.887
+f833d0ed-342f-5bb9-86a1-b53c2523d71f	syn_spk_us_joe	b05d2ea9-10fd-56ad-8bef-a166dae86612	What time does the science museum open on Sunday?	A2	natural/f833d0ed-342f-5bb9-86a1-b53c2523d71f.wav	2.586
+7b52edd8-2261-53de-90e8-d851741946e6	syn_spk_us_joe	c5f7f582-28b9-5440-aed2-eac220576913	We took the early bus because the roads were quiet.	A2	natural/7b52edd8-2261-53de-90e8-d851741946e6.wav	2.493
+3fe02aa3-70c3-5113-a16b-7a827b3d77ac	syn_spk_us_joe	518550d1-2af6-57a3-913b-029363337eb4	He carried two heavy bags across the wooden bridge.	A2	natural/3fe02aa3-70c3-5113-a16b-7a827b3d77ac.wav	2.702
+010eb7cf-a80d-5808-957c-506b3af090c9	syn_spk_us_joe	9bdea9eb-e4d3-5fd3-ac69-fffb501bdb14	They asked us where we were staying near the harbor.	B1	natural/010eb7cf-a80d-5808-957c-506b3af090c9.wav	2.259
+21f57a3c-a624-5600-864c-73f724fd9b97	syn_spk_us_joe	c68a49d5-1e45-568d-81c3-404644b42e71	When speakers pause at phrase boundaries, learners follow the meaning more easily.	B1	natural/21f57a3c-a624-5600-864c-73f724fd9b97.wav	4.003
+bfeb5bd2-51f2-55b0-bd91-bdbb53fa181d	syn_spk_us_joe	131cbe64-4fc3-503f-9d9a-0003a5cdc159	She checked the schedule twice before booking the return ticket.	B1	natural/bfeb5bd2-51f2-55b0-bd91-bdbb53fa181d.wav	2.988
+0bfc4cb3-c824-5d45-84d8-a62cf7fdb9d2	syn_spk_us_joe	c5fbc371-2276-5ce2-b521-242fe4e62c9a	They were forced to reconsider their strategy before the autumn launch.	B2	natural/0bfc4cb3-c824-5d45-84d8-a62cf7fdb9d2.wav	3.446
+c8803274-8759-53b4-ae0b-750443feaa8d	syn_spk_us_joe	703e4263-0504-5001-af43-67fe76e15cd4	Careful pacing preserves natural rhythm while keeping every consonant sharp.	B2	natural/c8803274-8759-53b4-ae0b-750443feaa8d.wav	4.039
+e9e8c191-7076-53df-9347-91061de77898	syn_spk_us_joe	a7a0d23a-30fd-53a0-8eb7-d3b46dfbec72	The report highlights a steady improvement in public transit reliability.	B2	natural/e9e8c191-7076-53df-9347-91061de77898.wav	3.895
+9fe0c89c-fc9d-5420-9f65-fd765559c01e	syn_spk_us_joe	b8ad3067-f47f-5fbc-a88a-62328768c3e5	The museum boasts an impressive collection of Renaissance sculpture and textiles.	C1	natural/9fe0c89c-fc9d-5420-9f65-fd765559c01e.wav	4.485
+30e9e783-cb61-5dd4-8afb-288cf602f94c	syn_spk_us_joe	04f22656-f418-5e2b-b68b-e77eb73ba0a7	Researchers observed that listeners comprehend slowed speech best when pauses feel deliberate.	C1	natural/30e9e783-cb61-5dd4-8afb-288cf602f94c.wav	4.751
+6395dab1-21fd-5da4-92c4-4c3af63d6e70	syn_spk_us_joe	a88f84c1-306b-55c2-aea8-abe17e4fe3cc	The revised guidelines establish transparent benchmarks for independent verification.	C1	natural/6395dab1-21fd-5da4-92c4-4c3af63d6e70.wav	4.990
+c092448d-ca41-5d42-89f8-15d085500f80	syn_spk_us_joe	6da57083-3935-54d3-95f2-cbc66b8c1bb5	Their ostensible altruism masked a rather more calculated institutional motive.	C2	natural/c092448d-ca41-5d42-89f8-15d085500f80.wav	4.330
+85cba618-c14f-5236-814a-35297bef813b	syn_spk_us_joe	e4b15518-f711-575d-a462-899fc78b24bd	Acoustic precision requires balancing segmental elongation against natural prosodic cadence.	C2	natural/85cba618-c14f-5236-814a-35297bef813b.wav	5.553
+55db1269-fcc8-581c-910d-c185002731c8	syn_spk_us_joe	f323d154-a275-5d05-ab69-c0c1d8d564d3	Even subtle distortions in plosive bursts can erode perceived vocal authenticity.	C2	natural/55db1269-fcc8-581c-910d-c185002731c8.wav	4.494
