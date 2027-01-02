@@ -435,3 +435,25 @@ def test_r5_summarize_timing_matches_plan_clip_14pct_pause_radius_and_out_to_in_
     assert len(lut) == 64 and lut[0] == 0.0 and lut[-1] == 1.0
     assert all(a <= b for a, b in zip(lut[:-1], lut[1:]))
     assert all("out_rel_start" in w and "out_rel_end" in w for w in t_with_p["word_spans"])
+
+
+def test_r6_rejected_edge_pause_never_shifts_out_to_in_timeline() -> None:
+    from tempowright.acoustics import analyze_acoustics
+    from tempowright.prosody import plan_prosody
+    from tempowright.tsm import PauseEvent, resolve_effective_pauses
+
+    sr = 48_000
+    t = np.arange(sr * 2, dtype=np.float32) / float(sr)
+    sig = (0.25 * np.sin(2.0 * np.pi * 150.0 * t)).astype(np.float32)
+    prof = analyze_acoustics(sig, sr)
+    pros = plan_prosody("Although the station was crowded, we found seats near the front.", "B1")
+    rates = np.full(prof.n_frames, 1.7, dtype=np.float32)
+    target = int(round(len(sig) * 1.7))
+
+    # Edge pause at 5% (rejected by nonuniform_ps_wsola) must be dropped by resolve_effective_pauses AND ignored by summarize_timing
+    edge_pause = PauseEvent(src_sample=int(0.05 * len(sig)), duration_samples=int(0.12 * sr))
+    assert resolve_effective_pauses(sig, sr, target, [edge_pause]) == []
+    t_base = TeacherTempoModel.summarize_timing(rates, prof, pros, [])
+    t_edge = TeacherTempoModel.summarize_timing(rates, prof, pros, [edge_pause])
+    assert t_edge["out_to_in_map"] == t_base["out_to_in_map"]
+    assert t_edge["word_spans"] == t_base["word_spans"]

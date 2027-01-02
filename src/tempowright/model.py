@@ -26,7 +26,7 @@ from .prosody import (
     plan_prosody,
     sample_aligned_word_fields,
 )
-from .tsm import PauseEvent, nonuniform_ps_wsola
+from .tsm import PauseEvent, nonuniform_ps_wsola, resolve_effective_pauses
 
 
 @dataclass(frozen=True)
@@ -475,18 +475,19 @@ class TeacherTempoModel:
             audio, sr, sentence, cefr_level, target_ratio=target_ratio, params_override=params_override
         )
         target_samples = max(1, int(round(len(audio) * target_ratio)))
+        applied_pauses = resolve_effective_pauses(audio, sr, target_samples, pauses)
         out = nonuniform_ps_wsola(
             audio,
             sr=sr,
             frame_rates=frame_rates,
             hop_samples=profile.hop_samples,
-            pause_events=pauses,
+            pause_events=applied_pauses,
             target_samples=target_samples,
             f0_hz=profile.median_f0_hz,
             transient_prob=profile.transient_prob,
             seed=seed,
         )
-        return out, frame_rates, pauses, profile, prosody
+        return out, frame_rates, applied_pauses, profile, prosody
 
     def candidate_profiles(self) -> list[tuple[str, PacingParams]]:
         """Generate 4 diverse Teacher Tempo candidate profiles for per-clip reranking."""
@@ -577,13 +578,18 @@ class TeacherTempoModel:
                 "word_spans": [],
             }
 
-        # Build monotonic input -> output relative timeline incorporating non-uniform frame_rates + pauses
-        # so the Listening Studio playhead and active word highlight track synthesized TempoWright audio accurately.
+        # Build monotonic input -> output relative timeline incorporating non-uniform frame_rates
+        # and only interior eligible pauses (ignoring any edge pauses that the synthesizer rejects).
         rates_f = np.maximum(np.asarray(frame_rates, dtype=np.float64), 0.5)
         frame_out_dur = rates_f * float(max(profile.hop_samples, 1))
-        for pe in pause_events:
+        edge_margin = max(int(profile.sr * 0.12), int(profile.n_samples * 0.10))
+        effective_pauses = [
+            pe for pe in pause_events
+            if edge_margin < pe.src_sample < (profile.n_samples - edge_margin) and pe.duration_samples > 0
+        ]
+        for pe in effective_pauses:
             f_idx = int(np.clip(round(pe.src_sample / float(max(profile.hop_samples, 1))), 0, n_f - 1))
-            frame_out_dur[f_idx] += float(max(0, pe.duration_samples))
+            frame_out_dur[f_idx] += float(pe.duration_samples)
         cum_out = np.concatenate(([0.0], np.cumsum(frame_out_dur)))
         total_out = max(float(cum_out[-1]), 1e-9)
         cum_out_rel = cum_out / total_out
@@ -625,17 +631,26 @@ class TeacherTempoModel:
                 }
             )
 
-        # Match each pause event 1-to-1 to its nearest aligned break within ±0.14 (exact parity with plan_clip)
+        # Strict 1-to-1 greedy bipartite matching between effective pauses and aligned breaks within ±0.14
         pause_bonus_by_break: dict[int, float] = {}
         win_samples = max(1.0, 0.08 * profile.n_samples)
-        if aligned.breaks:
-            for pe in pause_events:
+        if aligned.breaks and effective_pauses:
+            pairs: list[tuple[float, int, int]] = []
+            for pi, pe in enumerate(effective_pauses):
                 p_rel = pe.src_sample / float(max(profile.n_samples, 1))
-                best_bi = min(range(len(aligned.breaks)), key=lambda bi: abs(aligned.breaks[bi].rel_pos - p_rel))
-                if abs(aligned.breaks[best_bi].rel_pos - p_rel) <= 0.14:
-                    pause_bonus_by_break[best_bi] = pause_bonus_by_break.get(best_bi, 0.0) + (
-                        pe.duration_samples / win_samples
-                    )
+                for bi, br in enumerate(aligned.breaks):
+                    dist = abs(br.rel_pos - p_rel)
+                    if dist <= 0.14:
+                        pairs.append((dist, bi, pi))
+            pairs.sort(key=lambda item: (item[0], item[1], item[2]))
+            used_breaks: set[int] = set()
+            used_pauses: set[int] = set()
+            for _, bi, pi in pairs:
+                if bi in used_breaks or pi in used_pauses:
+                    continue
+                used_breaks.add(bi)
+                used_pauses.add(pi)
+                pause_bonus_by_break[bi] = effective_pauses[pi].duration_samples / win_samples
 
         bound_vals: list[float] = []
         for bi, br in enumerate(aligned.breaks):

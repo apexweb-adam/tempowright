@@ -1209,6 +1209,10 @@
           if (!valid) {
             const flip = randomBit();
             state.assignments[c.clip_id] = flip ? { A: m1, B: m2 } : { A: m2, B: m1 };
+            // Invalidate any stale vote bound to a replaced/missing blind assignment
+            if (state.votes && Object.prototype.hasOwnProperty.call(state.votes, c.clip_id)) {
+              delete state.votes[c.clip_id];
+            }
             changed = true;
           }
         });
@@ -1368,22 +1372,30 @@
         const pausesRel = clip.pause_positions_rel || [];
         const pausesMs = clip.pause_durations_ms || [];
 
-        // Assign each pause event and each phrase break 1-to-1 to its single nearest interior word boundary
+        // Strict 1-to-1 greedy nearest-boundary assignment so multiple pauses never overwrite each other
         const boundaryBadges = new Map();
         const maxBoundaryIdx = spans.length - 2;
         if (maxBoundaryIdx >= 0) {
-          breaks.forEach((bPos) => {
-            let bestIdx = 0;
-            let bestDist = Infinity;
+          const usedPauseBoundaries = new Set();
+          const pausePairs = [];
+          pausesRel.forEach((pPos, pi) => {
             for (let i = 0; i <= maxBoundaryIdx; i++) {
-              const d = Math.abs(spans[i].rel_end - bPos);
-              if (d < bestDist) { bestDist = d; bestIdx = i; }
-            }
-            if (bestDist <= 0.14 && !boundaryBadges.has(bestIdx)) {
-              boundaryBadges.set(bestIdx, "∥ boundary");
+              const d = Math.abs(spans[i].rel_end - pPos);
+              if (d <= 0.14) pausePairs.push([d, i, pi]);
             }
           });
+          pausePairs.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+          const usedPauseIdx = new Set();
+          pausePairs.forEach(([, bi, pi]) => {
+            if (usedPauseBoundaries.has(bi) || usedPauseIdx.has(pi)) return;
+            usedPauseBoundaries.add(bi);
+            usedPauseIdx.add(pi);
+            const ms = Math.round(pausesMs[pi] || 0);
+            boundaryBadges.set(bi, `∥ +${ms}ms`);
+          });
+          // Fallback if more pauses than distinct nearby boundaries: accumulate ms on nearest boundary
           pausesRel.forEach((pPos, pi) => {
+            if (usedPauseIdx.has(pi)) return;
             let bestIdx = 0;
             let bestDist = Infinity;
             for (let i = 0; i <= maxBoundaryIdx; i++) {
@@ -1392,7 +1404,25 @@
             }
             if (bestDist <= 0.14) {
               const ms = Math.round(pausesMs[pi] || 0);
-              boundaryBadges.set(bestIdx, `∥ +${ms}ms`);
+              const prev = boundaryBadges.get(bestIdx);
+              if (prev && prev.includes("ms")) {
+                const prevMs = parseInt(prev.replace(/[^0-9]/g, ""), 10) || 0;
+                boundaryBadges.set(bestIdx, `∥ +${prevMs + ms}ms`);
+              } else {
+                boundaryBadges.set(bestIdx, `∥ +${ms}ms`);
+              }
+            }
+          });
+          breaks.forEach((bPos) => {
+            let bestIdx = -1;
+            let bestDist = Infinity;
+            for (let i = 0; i <= maxBoundaryIdx; i++) {
+              if (boundaryBadges.has(i)) continue;
+              const d = Math.abs(spans[i].rel_end - bPos);
+              if (d < bestDist) { bestDist = d; bestIdx = i; }
+            }
+            if (bestIdx >= 0 && bestDist <= 0.14) {
+              boundaryBadges.set(bestIdx, "∥ boundary");
             }
           });
         }

@@ -227,6 +227,83 @@ def _compute_active_margin_samples(x: np.ndarray, sr: int, db_thresh: float = -2
     return lead_n, trail_n
 
 
+def _filter_core_pauses(
+    core_n: int,
+    sr: int,
+    target_core: int,
+    pause_events: list[PauseEvent],
+) -> list[PauseEvent]:
+    """Apply the exact interior-margin, budget-cap, and non-overlap rules to core pauses."""
+    margin = max(int(sr * 0.12), int(core_n * 0.10))
+    valid_pauses = sorted(
+        [
+            p
+            for p in pause_events
+            if margin < p.src_sample < (core_n - margin) and p.duration_samples > 0
+        ],
+        key=lambda p: p.src_sample,
+    )
+
+    max_total_pause = int(max(0, (target_core - int(1.12 * core_n)) * 0.55))
+    total_pause = sum(p.duration_samples for p in valid_pauses)
+    if total_pause > max_total_pause and total_pause > 0:
+        scale = max_total_pause / float(total_pause)
+        valid_pauses = [
+            PauseEvent(
+                src_sample=p.src_sample,
+                duration_samples=max(0, int(round(p.duration_samples * scale))),
+                reason=p.reason,
+            )
+            for p in valid_pauses
+        ]
+        valid_pauses = [p for p in valid_pauses if p.duration_samples >= int(sr * 0.025)]
+
+    # Guard against degenerate overlapping cut points
+    cut_points = [0] + [p.src_sample for p in valid_pauses] + [core_n]
+    speech_chunks = [(a, b) for a, b in zip(cut_points[:-1], cut_points[1:]) if b > a]
+    if len(speech_chunks) != len(valid_pauses) + 1:
+        return []
+    return valid_pauses
+
+
+def resolve_effective_pauses(
+    audio: np.ndarray,
+    sr: int,
+    target_samples: int,
+    pause_events: list[PauseEvent],
+) -> list[PauseEvent]:
+    """Return the exact pause events (in original audio sample coordinates) that nonuniform_ps_wsola will apply."""
+    x = np.asarray(audio, dtype=np.float32)
+    if x.ndim > 1:
+        x = np.mean(x, axis=1).astype(np.float32)
+    n_in = len(x)
+    target_samples = max(1, int(target_samples))
+    if n_in == 0 or not pause_events:
+        return []
+
+    lead_n, trail_n = _compute_active_margin_samples(x, sr)
+    core_n = n_in - lead_n - trail_n
+    target_core = target_samples - lead_n - trail_n
+    use_margin_split = (
+        lead_n > 0
+        and trail_n > 0
+        and core_n >= int(sr * 0.25)
+        and target_core > core_n
+    )
+    if use_margin_split:
+        core_pauses = [
+            PauseEvent(src_sample=p.src_sample - lead_n, duration_samples=p.duration_samples, reason=p.reason)
+            for p in pause_events
+            if lead_n < p.src_sample < (n_in - trail_n)
+        ]
+        applied_core = _filter_core_pauses(core_n, sr, target_core, core_pauses)
+        return [
+            PauseEvent(src_sample=p.src_sample + lead_n, duration_samples=p.duration_samples, reason=p.reason)
+            for p in applied_core
+        ]
+    return _filter_core_pauses(n_in, sr, target_samples, pause_events)
+
+
 def nonuniform_ps_wsola(
     audio: np.ndarray,
     sr: int,
@@ -355,43 +432,12 @@ def _nonuniform_ps_wsola_core(
         tp_s = np.interp(sample_positions, np.arange(len(transient_prob)), transient_prob)
         trans_mask = tp_s >= 0.62
 
-    # Filter pause events to strictly interior positions with safe margin (>= 120 ms from edges)
-    margin = max(int(sr * 0.12), int(n_in * 0.10))
-    valid_pauses = sorted(
-        [
-            p
-            for p in pause_events
-            if margin < p.src_sample < (n_in - margin) and p.duration_samples > 0
-        ],
-        key=lambda p: p.src_sample,
-    )
-
-    # Cap total pause budget so speech segments always stay in comfortable [1.05x, 2.2x] stretch range
-    max_total_pause = int(max(0, (target_samples - int(1.12 * n_in)) * 0.55))
-    total_pause = sum(p.duration_samples for p in valid_pauses)
-    if total_pause > max_total_pause and total_pause > 0:
-        scale = max_total_pause / float(total_pause)
-        valid_pauses = [
-            PauseEvent(
-                src_sample=p.src_sample,
-                duration_samples=max(0, int(round(p.duration_samples * scale))),
-                reason=p.reason,
-            )
-            for p in valid_pauses
-        ]
-        valid_pauses = [p for p in valid_pauses if p.duration_samples >= int(sr * 0.025)]
+    # Filter pause events using the single canonical core pause policy
+    valid_pauses = _filter_core_pauses(n_in, sr, target_samples, pause_events)
 
     # Split input waveform into contiguous speech chunks separated by interior pause valleys
     cut_points = [0] + [p.src_sample for p in valid_pauses] + [n_in]
-    speech_chunks: list[tuple[int, int]] = []
-    for a, b in zip(cut_points[:-1], cut_points[1:]):
-        if b > a:
-            speech_chunks.append((a, b))
-
-    if len(speech_chunks) != len(valid_pauses) + 1:
-        # Degenerate overlapping cuts -> fall back to pause-free stretch
-        valid_pauses = []
-        speech_chunks = [(0, n_in)]
+    speech_chunks: list[tuple[int, int]] = [(a, b) for a, b in zip(cut_points[:-1], cut_points[1:]) if b > a]
 
     # Allocate added speech stretch proportionally to each chunk's excess stretch weight (> 1.0)
     # so edge-locked 1.0x boundary chunks are never over-allocated extra stretch.
