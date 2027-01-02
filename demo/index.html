@@ -4,23 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TempoWright — Teacher Tempo Listening Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141518'/%3E%3Cpath d='M5 21 C10 21 11 9 16 9 C21 9 22 21 27 14' fill='none' stroke='%23c93f27' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #fafaf8;
       --surface: #ffffff;
       --surface-subtle: #f4f4f0;
       --ink: #141518;
-      --ink-muted: #5b606b;
-      --ink-soft: #858b96;
+      --ink-muted: #555a64;
+      --ink-soft: #6e7480;
       --border: #e5e6e0;
-      --border-strong: #d3d5cd;
+      --border-strong: #cfd2c9;
       --accent: #c93f27;
       --accent-soft: #fdf1ee;
-      --accent-border: #f0c2b8;
+      --accent-border: #efc0b6;
+      --func-bg: #f1f3f6;
+      --func-border: #d8dde6;
+      --func-ink: #475569;
       --wsola: #3b5998;
       --pv: #7c8594;
-      --ok: #1f7a4c;
-      --ok-bg: #eef8f2;
+      --ok: #1b6e44;
+      --ok-bg: #edf7f1;
+      --ok-border: #b8e0c9;
       --radius: 10px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
@@ -37,6 +42,30 @@
       line-height: 1.5;
     }
 
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .shell {
       max-width: 1060px;
       margin: 0 auto;
@@ -49,7 +78,7 @@
       justify-content: space-between;
       align-items: flex-end;
       gap: 16px;
-      padding-bottom: 24px;
+      padding-bottom: 22px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -80,7 +109,7 @@
       margin: 0;
       font-size: 14.5px;
       color: var(--ink-muted);
-      max-width: 640px;
+      max-width: 650px;
     }
 
     .badge-row {
@@ -101,7 +130,7 @@
     }
 
     .pill.ok {
-      border-color: #bfe4ce;
+      border-color: var(--ok-border);
       background: var(--ok-bg);
       color: var(--ok);
       font-weight: 600;
@@ -138,11 +167,19 @@
       font-size: 10.5px;
     }
 
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 16px;
+    }
+
     .clip-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 24px 0 18px;
+      gap: 6px;
     }
 
     .clip-tab {
@@ -151,13 +188,13 @@
       background: var(--surface);
       color: var(--ink-muted);
       border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 13px;
+      padding: 7px 11px;
+      font-size: 12.5px;
       font-weight: 550;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
     }
 
@@ -170,6 +207,18 @@
       border-color: var(--ink);
       background: var(--ink);
       color: #ffffff;
+    }
+
+    .clip-tab .judged-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--ok);
+      display: inline-block;
+    }
+
+    .clip-tab.active .judged-dot {
+      background: #7ee2b0;
     }
 
     .cefr-tag {
@@ -187,6 +236,36 @@
       color: #ffffff;
     }
 
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .mode-btn:hover { color: var(--ink); }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(20, 21, 24, 0.08);
+    }
+
     .studio-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -194,6 +273,8 @@
       padding: 24px;
       box-shadow: 0 1px 2px rgba(20, 21, 24, 0.03);
     }
+
+    .panel-hidden { display: none !important; }
 
     .sentence-head {
       display: flex;
@@ -222,7 +303,7 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     @media (max-width: 820px) {
@@ -306,12 +387,13 @@
     .player-bar {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       padding: 12px 14px;
       border-radius: 8px;
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      margin-bottom: 22px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
     }
 
     .play-toggle {
@@ -324,7 +406,7 @@
       padding: 8px 16px;
       border-radius: 6px;
       cursor: pointer;
-      min-width: 96px;
+      min-width: 92px;
     }
 
     .play-toggle:hover { opacity: 0.9; }
@@ -351,6 +433,7 @@
 
     .scrubber-wrap {
       flex: 1;
+      min-width: 220px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -362,6 +445,7 @@
       font-family: var(--mono);
       font-size: 11.5px;
       color: var(--ink-muted);
+      gap: 8px;
     }
 
     input[type="range"] {
@@ -370,14 +454,136 @@
       cursor: pointer;
     }
 
+    .timing-panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 15px 16px;
+      background: var(--bg);
+      margin-bottom: 16px;
+    }
+
+    .timing-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .timing-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .timing-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .tchip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+    }
+
+    .tchip.content {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tchip.func {
+      background: var(--func-bg);
+      border-color: var(--func-border);
+      color: var(--func-ink);
+    }
+
+    .tchip.bound {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .word-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .word-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      transition: transform 100ms ease, box-shadow 100ms ease;
+    }
+
+    .word-pill.content {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .word-pill.func {
+      background: var(--func-bg);
+      border-color: var(--func-border);
+      color: var(--func-ink);
+      font-weight: 500;
+    }
+
+    .word-pill.active-word {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .word-rate {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .word-pill.content .word-rate {
+      color: var(--accent);
+    }
+
+    .break-marker {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ok);
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
     .viz-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 16px;
       margin-bottom: 22px;
     }
 
-    @media (max-width: 780px) {
+    @media (max-width: 820px) {
       .viz-grid { grid-template-columns: 1fr; }
     }
 
@@ -396,6 +602,8 @@
       font-size: 12.5px;
       font-weight: 600;
       color: var(--ink);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .viz-sub {
@@ -407,7 +615,7 @@
 
     canvas {
       width: 100%;
-      height: 112px;
+      height: 124px;
       display: block;
     }
 
@@ -460,6 +668,205 @@
       font-weight: 600;
     }
 
+    /* Blind A/B Ear Test Mode */
+    .blind-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .blind-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .blind-select {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 550;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { background: var(--surface-subtle); }
+
+    .blind-progress {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .blind-deck {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .blind-deck { grid-template-columns: 1fr; }
+    }
+
+    .blind-card {
+      appearance: none;
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .blind-card:hover { background: var(--surface-subtle); }
+
+    .blind-card.playing {
+      border-color: var(--ink);
+      background: var(--surface-subtle);
+      box-shadow: 0 0 0 2px rgba(20, 21, 24, 0.14);
+    }
+
+    .blind-card-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .blind-card-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .vote-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      background: var(--bg);
+      margin-bottom: 18px;
+    }
+
+    .vote-title {
+      font-size: 13px;
+      font-weight: 650;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+
+    .vote-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .vote-buttons { grid-template-columns: 1fr; }
+    }
+
+    .vote-btn {
+      appearance: none;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .vote-btn:hover { background: var(--surface-subtle); }
+
+    .vote-btn[aria-pressed="true"] {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .rubric-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .rubric-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .note-input {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .blind-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .reveal-box {
+      border: 1px solid var(--ok-border);
+      background: var(--ok-bg);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .reveal-summary {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
     footer {
       margin-top: 28px;
       font-size: 12.5px;
@@ -479,8 +886,8 @@
         <h1>TempoWright Listening Studio</h1>
         <p class="subtitle">
           Compare natural speech against uniform stretching and <strong>Teacher Tempo</strong>:
-          non-uniform pitch-synchronous WSOLA that locks plosives near 1.0x, elongates stressed content vowels,
-          and inserts room-tone-matched micro-pauses strictly at interior phrase boundaries.
+          non-uniform pitch-synchronous WSOLA that keeps closed-class function words and plosives short,
+          lengthens stressed content words, and expands interior phrase boundaries.
         </p>
       </div>
       <div class="badge-row">
@@ -492,14 +899,26 @@
 
     <div class="notice">
       <span id="sample-notice">Loading bundled unseen-speaker comparison set...</span>
-      <span class="kbd-hints">
-        Switch tracks: <span class="kbd">1</span>–<span class="kbd">4</span> ·
-        Play/Pause: <span class="kbd">Space</span> ·
+      <span class="kbd-hints" id="kbd-hints">
+        Tracks: <span class="kbd">1</span>–<span class="kbd">4</span> ·
+        Play: <span class="kbd">Space</span> ·
         Sentence: <span class="kbd">←</span> <span class="kbd">→</span>
       </span>
     </div>
 
-    <div class="clip-tabs" id="clip-tabs" role="tablist" aria-label="Sample sentences"></div>
+    <div class="toolbar-row">
+      <div class="clip-tabs" id="clip-tabs" role="tablist" aria-label="Sample sentences"></div>
+      <div class="mode-switch" role="tablist" aria-label="Listening studio mode">
+        <button type="button" class="mode-btn active" id="mode-studio-btn" role="tab" aria-selected="true" aria-controls="panel-studio">
+          Studio Inspector
+        </button>
+        <button type="button" class="mode-btn" id="mode-blind-btn" role="tab" aria-selected="false" aria-controls="panel-blind">
+          Blind A/B Ear Test
+        </button>
+      </div>
+    </div>
+
+    <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <main class="studio-card">
       <div class="sentence-head">
@@ -507,56 +926,165 @@
         <span class="clip-meta" id="clip-meta"></span>
       </div>
 
-      <div class="deck-grid" id="deck-grid"></div>
+      <!-- STUDIO INSPECTOR PANEL -->
+      <section id="panel-studio" role="tabpanel" aria-labelledby="mode-studio-btn">
+        <div class="deck-grid" id="deck-grid"></div>
 
-      <div class="player-bar">
-        <button class="tour-btn" id="ab-tour-btn" type="button">Compare A/B/C</button>
-        <button class="play-toggle" id="play-toggle" type="button">Play</button>
-        <div class="scrubber-wrap">
-          <div class="scrubber-label">
-            <span id="active-track-label">Select any version above to listen</span>
-            <span id="time-readout">0.00s / 0.00s</span>
+        <div class="player-bar">
+          <button class="tour-btn" id="ab-tour-btn" type="button">Compare A/B/C</button>
+          <button class="play-toggle" id="play-toggle" type="button">Play</button>
+          <div class="scrubber-wrap">
+            <div class="scrubber-label">
+              <span id="active-track-label">Select any version above to listen</span>
+              <span id="time-readout">0.00s / 0.00s</span>
+            </div>
+            <input type="range" id="scrubber" min="0" max="1000" value="0" aria-label="Audio playback position" />
           </div>
-          <input type="range" id="scrubber" min="0" max="1000" value="0" aria-label="Audio playback position" />
         </div>
-      </div>
 
-      <div class="viz-grid">
-        <div class="viz-panel">
-          <div class="viz-title">
-            <span>Teacher Tempo Stretch Map &alpha;(t)</span>
-            <span class="viz-sub" id="pause-legend">Interior pauses &amp; plosive lock</span>
+        <div class="timing-panel">
+          <div class="timing-head">
+            <span class="timing-title">Word-Level Teacher Tempo Allocation</span>
+            <div class="timing-chips" id="timing-chips"></div>
           </div>
-          <canvas id="stretch-canvas" width="480" height="112"></canvas>
+          <div class="word-ribbon" id="word-ribbon" aria-label="Per-word stretch breakdown"></div>
         </div>
-        <div class="viz-panel">
-          <div class="viz-title">
-            <span>Waveform Envelope Comparison</span>
-            <span class="viz-sub">Top: Uniform WSOLA · Bottom: TempoWright</span>
-          </div>
-          <canvas id="wave-canvas" width="480" height="112"></canvas>
-        </div>
-      </div>
 
-      <div class="table-wrap">
-        <table class="metrics-table" aria-label="Per-clip measured metrics">
-          <thead>
-            <tr>
-              <th>Method</th>
-              <th>Length Ratio</th>
-              <th>WavLM Speaker Sim</th>
-              <th>Local ASR WER</th>
-              <th>Quality Proxy</th>
-              <th>Transient Score</th>
-            </tr>
-          </thead>
-          <tbody id="metrics-body"></tbody>
-        </table>
-      </div>
+        <div class="viz-grid">
+          <div class="viz-panel">
+            <div class="viz-title">
+              <span>Non-Uniform Timing Curve &alpha;(t)</span>
+              <span class="viz-sub" id="pause-legend">Content peaks · short function words · phrase breaks</span>
+            </div>
+            <canvas id="stretch-canvas" width="520" height="124" aria-label="Non-uniform stretch curve across time"></canvas>
+          </div>
+          <div class="viz-panel">
+            <div class="viz-title">
+              <span>Waveform Envelope Comparison</span>
+              <span class="viz-sub">Top: Uniform WSOLA · Bottom: TempoWright</span>
+            </div>
+            <canvas id="wave-canvas" width="440" height="124" aria-label="Waveform envelope comparison"></canvas>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="metrics-table" aria-label="Per-clip measured metrics">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Length Ratio</th>
+                <th>WavLM Speaker Sim</th>
+                <th>Local ASR WER</th>
+                <th>Quality Proxy</th>
+                <th>Transient Score</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- BLIND A/B EAR TEST PANEL -->
+      <section id="panel-blind" class="panel-hidden" role="tabpanel" aria-labelledby="mode-blind-btn">
+        <div class="blind-header">
+          <div class="blind-controls-row">
+            <label for="blind-pair-select" style="font-size:12.5px;font-weight:600;color:var(--ink);">Blind Pair:</label>
+            <select id="blind-pair-select" class="blind-select" aria-label="Select candidate pair for blind A/B test">
+              <option value="tempowright__uniform_wsola">TempoWright vs Uniform WSOLA (1.7x)</option>
+              <option value="tempowright__phase_vocoder">TempoWright vs Phase Vocoder (1.7x)</option>
+              <option value="uniform_wsola__phase_vocoder">Uniform WSOLA vs Phase Vocoder (1.7x)</option>
+            </select>
+            <button type="button" class="btn-secondary" id="blind-reshuffle-btn">Reshuffle &amp; Reset</button>
+          </div>
+          <span class="blind-progress" id="blind-progress">0 / 6 clips judged</span>
+        </div>
+
+        <div class="blind-deck" aria-label="Blind audio listening slots">
+          <button type="button" class="blind-card" id="blind-ref-btn" data-slot="ref">
+            <span class="blind-card-title">
+              <span>Reference · Natural (1.0x)</span>
+              <span class="kbd">R</span>
+            </span>
+            <span class="blind-card-sub">Original speaker voice anchor (unmodified)</span>
+          </button>
+          <button type="button" class="blind-card" id="blind-a-btn" data-slot="A">
+            <span class="blind-card-title">
+              <span>Sample A (1.7x)</span>
+              <span class="kbd">A</span>
+            </span>
+            <span class="blind-card-sub">Blinded candidate — listen for naturalness &amp; clarity</span>
+          </button>
+          <button type="button" class="blind-card" id="blind-b-btn" data-slot="B">
+            <span class="blind-card-title">
+              <span>Sample B (1.7x)</span>
+              <span class="kbd">B</span>
+            </span>
+            <span class="blind-card-sub">Blinded candidate — listen for voice match &amp; pacing</span>
+          </button>
+        </div>
+
+        <div class="player-bar">
+          <button class="play-toggle" id="blind-play-toggle" type="button">Play</button>
+          <div class="scrubber-wrap">
+            <div class="scrubber-label">
+              <span id="blind-track-label">Press R, A, or B to audition this sentence blindly</span>
+              <span id="blind-time-readout">0.00s / 0.00s</span>
+            </div>
+            <input type="range" id="blind-scrubber" min="0" max="1000" value="0" aria-label="Blind playback position" />
+          </div>
+        </div>
+
+        <div class="vote-box">
+          <p class="vote-title">Which slowed clip sounds better for a B1 English learner?</p>
+          <div class="vote-buttons" role="group" aria-label="Choose preferred blind clip">
+            <button type="button" class="vote-btn" id="vote-a-btn" data-vote="A" aria-pressed="false">Prefer Sample A [Q]</button>
+            <button type="button" class="vote-btn" id="vote-tie-btn" data-vote="tie" aria-pressed="false">Tie / Unsure [W]</button>
+            <button type="button" class="vote-btn" id="vote-b-btn" data-vote="B" aria-pressed="false">Prefer Sample B [E]</button>
+          </div>
+          <div class="rubric-row" role="group" aria-label="Judging rubric factors">
+            <span>Why (optional):</span>
+            <label class="rubric-check"><input type="checkbox" class="rubric-cb" value="naturalness" /> Naturalness</label>
+            <label class="rubric-check"><input type="checkbox" class="rubric-cb" value="clarity" /> Clarity</label>
+            <label class="rubric-check"><input type="checkbox" class="rubric-cb" value="voice_match" /> Voice match</label>
+            <label class="rubric-check"><input type="checkbox" class="rubric-cb" value="learner_pace" /> Learner pace</label>
+          </div>
+          <label for="blind-note-input" class="sr-only">Listening note for current sentence</label>
+          <input type="text" id="blind-note-input" class="note-input" placeholder="Optional ear note for this clip (saved locally)..." />
+        </div>
+
+        <div class="blind-footer-actions">
+          <div class="blind-controls-row">
+            <button type="button" class="btn-secondary" id="blind-prev-btn">← Previous Clip</button>
+            <button type="button" class="btn-secondary" id="blind-next-btn">Next Clip →</button>
+          </div>
+          <div class="blind-controls-row">
+            <button type="button" class="tour-btn" id="blind-reveal-btn">Reveal Unblinded Tally</button>
+            <button type="button" class="btn-secondary" id="blind-export-btn">Export Picks JSON</button>
+          </div>
+        </div>
+
+        <div id="blind-reveal-box" class="reveal-box panel-hidden" aria-live="polite">
+          <div class="reveal-summary" id="blind-reveal-summary"></div>
+          <div class="table-wrap">
+            <table class="metrics-table" aria-label="Unblinded listening results">
+              <thead>
+                <tr>
+                  <th>Sentence</th>
+                  <th>Sample A</th>
+                  <th>Sample B</th>
+                  <th>Ear Pick</th>
+                  <th>Rubric / Note</th>
+                </tr>
+              </thead>
+              <tbody id="blind-reveal-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer>
-      <span>TempoWright v0.1.0 · Commercially permissive MPL-2.0 / MIT stack · Per-clip independent inference</span>
+      <span>TempoWright v0.2.0 · Commercially permissive MPL-2.0 / MIT stack · Per-clip independent inference</span>
       <span>Built for human-judged Naturalness, Clarity, Voice Match &amp; Learner Suitability</span>
     </footer>
   </div>
@@ -571,10 +1099,21 @@
         { key: "uniform_wsola", label: "Uniform WSOLA", desc: "Reference 1.7x uniform stretch", hotkey: "3", featured: false },
         { key: "tempowright", label: "TempoWright", desc: "Teacher Tempo non-uniform + pauses", hotkey: "4", featured: true }
       ];
+      const METHOD_NAMES = {
+        natural: "Natural (1.0x)",
+        phase_vocoder: "Uniform Phase Vocoder",
+        uniform_wsola: "Uniform WSOLA",
+        tempowright: "TempoWright"
+      };
 
       let manifest = window.TEMPOWRIGHT_MANIFEST || null;
       let clipIdx = 0;
+      let activeMode = "studio"; // "studio" | "blind"
       let activeTrack = "tempowright";
+      let activeBlindSlot = "ref";
+      let tourQueue = [];
+      let blindRevealed = false;
+      let blindState = null;
 
       const audioEl = document.getElementById("audio-el");
       const tabsEl = document.getElementById("clip-tabs");
@@ -588,10 +1127,89 @@
       const timeReadout = document.getElementById("time-readout");
       const metricsBody = document.getElementById("metrics-body");
       const noticeEl = document.getElementById("sample-notice");
+      const kbdHintsEl = document.getElementById("kbd-hints");
       const pauseLegend = document.getElementById("pause-legend");
       const stretchCanvas = document.getElementById("stretch-canvas");
       const waveCanvas = document.getElementById("wave-canvas");
-      let tourQueue = [];
+      const timingChipsEl = document.getElementById("timing-chips");
+      const wordRibbonEl = document.getElementById("word-ribbon");
+      const liveStatusEl = document.getElementById("live-status");
+
+      const modeStudioBtn = document.getElementById("mode-studio-btn");
+      const modeBlindBtn = document.getElementById("mode-blind-btn");
+      const panelStudio = document.getElementById("panel-studio");
+      const panelBlind = document.getElementById("panel-blind");
+
+      const blindPairSelect = document.getElementById("blind-pair-select");
+      const blindReshuffleBtn = document.getElementById("blind-reshuffle-btn");
+      const blindProgressEl = document.getElementById("blind-progress");
+      const blindRefBtn = document.getElementById("blind-ref-btn");
+      const blindABtn = document.getElementById("blind-a-btn");
+      const blindBBtn = document.getElementById("blind-b-btn");
+      const blindPlayBtn = document.getElementById("blind-play-toggle");
+      const blindTrackLabel = document.getElementById("blind-track-label");
+      const blindTimeReadout = document.getElementById("blind-time-readout");
+      const blindScrubber = document.getElementById("blind-scrubber");
+      const voteButtons = Array.from(document.querySelectorAll(".vote-btn"));
+      const rubricChecks = Array.from(document.querySelectorAll(".rubric-cb"));
+      const blindNoteInput = document.getElementById("blind-note-input");
+      const blindPrevBtn = document.getElementById("blind-prev-btn");
+      const blindNextBtn = document.getElementById("blind-next-btn");
+      const blindRevealBtn = document.getElementById("blind-reveal-btn");
+      const blindExportBtn = document.getElementById("blind-export-btn");
+      const blindRevealBox = document.getElementById("blind-reveal-box");
+      const blindRevealSummary = document.getElementById("blind-reveal-summary");
+      const blindRevealBody = document.getElementById("blind-reveal-body");
+
+      function announce(msg) {
+        liveStatusEl.textContent = "";
+        setTimeout(() => { liveStatusEl.textContent = msg; }, 20);
+      }
+
+      function randomBit() {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint32Array(1);
+          window.crypto.getRandomValues(arr);
+          return (arr[0] & 1) === 1;
+        }
+        return Math.random() < 0.5;
+      }
+
+      function storageKey() {
+        const ids = (manifest && manifest.clips ? manifest.clips.map(c => c.clip_id).join(",") : "default");
+        return "tempowright_blind_v1::" + blindPairSelect.value + "::" + ids.slice(0, 80);
+      }
+
+      function freshBlindState() {
+        const [m1, m2] = blindPairSelect.value.split("__");
+        const assignments = {};
+        (manifest.clips || []).forEach((c) => {
+          const flip = randomBit();
+          assignments[c.clip_id] = flip ? { A: m1, B: m2 } : { A: m2, B: m1 };
+        });
+        return { pair: blindPairSelect.value, assignments, votes: {} };
+      }
+
+      function loadOrInitBlindState() {
+        try {
+          const raw = window.localStorage.getItem(storageKey());
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.assignments && parsed.votes) {
+              blindState = parsed;
+              return;
+            }
+          }
+        } catch (_) {}
+        blindState = freshBlindState();
+        saveBlindState();
+      }
+
+      function saveBlindState() {
+        try {
+          window.localStorage.setItem(storageKey(), JSON.stringify(blindState));
+        } catch (_) {}
+      }
 
       function stopTour() {
         tourQueue = [];
@@ -610,8 +1228,33 @@
           }
         }
         noticeEl.textContent = manifest.sample_notice || "Bundled local comparison clips ready.";
+        loadOrInitBlindState();
         renderTabs();
         selectClip(0, false);
+      }
+
+      function setMode(mode) {
+        if (activeMode === mode) return;
+        stopTour();
+        audioEl.pause();
+        activeMode = mode;
+        const isStudio = mode === "studio";
+        modeStudioBtn.classList.toggle("active", isStudio);
+        modeStudioBtn.setAttribute("aria-selected", String(isStudio));
+        modeBlindBtn.classList.toggle("active", !isStudio);
+        modeBlindBtn.setAttribute("aria-selected", String(!isStudio));
+        panelStudio.classList.toggle("panel-hidden", !isStudio);
+        panelBlind.classList.toggle("panel-hidden", isStudio);
+
+        if (isStudio) {
+          kbdHintsEl.innerHTML = 'Tracks: <span class="kbd">1</span>–<span class="kbd">4</span> · Play: <span class="kbd">Space</span> · Sentence: <span class="kbd">←</span> <span class="kbd">→</span>';
+          selectClip(clipIdx, false);
+          announce("Switched to Studio Inspector mode.");
+        } else {
+          kbdHintsEl.innerHTML = 'Listen: <span class="kbd">R</span> <span class="kbd">A</span> <span class="kbd">B</span> · Vote: <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> · Play: <span class="kbd">Space</span>';
+          renderBlindClip(false);
+          announce("Switched to Blind A/B Ear Test mode. Method labels are hidden.");
+        }
       }
 
       function renderTabs() {
@@ -619,6 +1262,8 @@
         manifest.clips.forEach((c, i) => {
           const btn = document.createElement("button");
           btn.type = "button";
+          btn.role = "tab";
+          btn.setAttribute("aria-selected", String(i === clipIdx));
           btn.className = "clip-tab" + (i === clipIdx ? " active" : "");
           const tag = document.createElement("span");
           tag.className = "cefr-tag";
@@ -627,6 +1272,12 @@
           lbl.textContent = `Sentence ${i + 1}`;
           btn.appendChild(tag);
           btn.appendChild(lbl);
+          if (blindState && blindState.votes && blindState.votes[c.clip_id] && blindState.votes[c.clip_id].choice) {
+            const dot = document.createElement("span");
+            dot.className = "judged-dot";
+            dot.title = "Judged in Blind A/B mode";
+            btn.appendChild(dot);
+          }
           btn.addEventListener("click", () => selectClip(i, false));
           tabsEl.appendChild(btn);
         });
@@ -634,20 +1285,85 @@
 
       function selectClip(idx, autoplay) {
         stopTour();
+        audioEl.pause();
         clipIdx = (idx + manifest.clips.length) % manifest.clips.length;
         const clip = manifest.clips[clipIdx];
         renderTabs();
         quoteEl.textContent = `“${clip.sentence}”`;
-        const pauseTxt = clip.pause_durations_ms && clip.pause_durations_ms.length
-          ? `${clip.pause_durations_ms.length} interior pause (${clip.pause_durations_ms.map(v => Math.round(v) + "ms").join(", ")})`
-          : "0 pauses (short utterance)";
-        metaEl.textContent = `${clip.cefr_level} · ${clip.natural_duration_s.toFixed(2)}s natural · F0 ${clip.f0_hz} Hz · ${pauseTxt}`;
-        pauseLegend.textContent = `Profile: ${clip.chosen_profile} · ${pauseTxt}`;
-        renderDeck(clip);
-        renderMetrics(clip);
-        drawStretchCurve(clip);
-        drawWaveforms(clip);
-        loadTrack(activeTrack, autoplay);
+
+        if (activeMode === "studio") {
+          const pauseTxt = clip.pause_durations_ms && clip.pause_durations_ms.length
+            ? `${clip.pause_durations_ms.length} interior pause (${clip.pause_durations_ms.map(v => Math.round(v) + "ms").join(", ")})`
+            : "0 discrete pauses (continuous phrase valleys)";
+          metaEl.textContent = `${clip.cefr_level} · ${clip.natural_duration_s.toFixed(2)}s natural · F0 ${clip.f0_hz} Hz · ${pauseTxt}`;
+          pauseLegend.textContent = `Profile: ${clip.chosen_profile} · ${pauseTxt}`;
+          renderDeck(clip);
+          renderTimingRibbon(clip);
+          renderMetrics(clip);
+          drawStretchCurve(clip, null);
+          drawWaveforms(clip);
+          loadTrack(activeTrack, autoplay);
+        } else {
+          metaEl.textContent = `${clip.cefr_level} · ${clip.natural_duration_s.toFixed(2)}s natural · Blind ear evaluation (method labels hidden)`;
+          renderBlindClip(autoplay);
+        }
+      }
+
+      function renderTimingRibbon(clip) {
+        const ts = clip.timing_summary || {
+          mean_content_stretch: 1.7,
+          mean_function_stretch: 1.7,
+          content_function_contrast: 0.0,
+          mean_boundary_stretch: 1.7
+        };
+        timingChipsEl.textContent = "";
+        const chipSpecs = [
+          { cls: "tchip content", txt: `Content ${Number(ts.mean_content_stretch).toFixed(2)}x` },
+          { cls: "tchip func", txt: `Function ${Number(ts.mean_function_stretch).toFixed(2)}x` },
+          { cls: "tchip", txt: `Contrast ${Number(ts.content_function_contrast) >= 0 ? "+" : ""}${Number(ts.content_function_contrast).toFixed(2)}x` },
+          { cls: "tchip bound", txt: `Boundary ${Number(ts.mean_boundary_stretch).toFixed(2)}x` }
+        ];
+        chipSpecs.forEach((s) => {
+          const span = document.createElement("span");
+          span.className = s.cls;
+          span.textContent = s.txt;
+          timingChipsEl.appendChild(span);
+        });
+
+        wordRibbonEl.textContent = "";
+        const spans = clip.word_spans || [];
+        const breaks = clip.phrase_breaks_rel || [];
+        const pausesRel = clip.pause_positions_rel || [];
+        const pausesMs = clip.pause_durations_ms || [];
+
+        spans.forEach((w, idx) => {
+          const pill = document.createElement("span");
+          pill.className = "word-pill " + (w.is_function ? "func" : "content");
+          pill.dataset.wordIdx = String(idx);
+          const wt = document.createElement("span");
+          wt.textContent = `${w.text}${w.trailing_punct || ""}`;
+          const wr = document.createElement("span");
+          wr.className = "word-rate";
+          wr.textContent = `${Number(w.mean_stretch).toFixed(2)}x`;
+          pill.appendChild(wt);
+          pill.appendChild(wr);
+          wordRibbonEl.appendChild(pill);
+
+          // Check if an interior phrase break falls right after this word
+          if (idx < spans.length - 1) {
+            const hasBreak = breaks.some(b => Math.abs(b - w.rel_end) <= 0.045);
+            let pauseIdx = -1;
+            pausesRel.forEach((pr, pi) => {
+              if (Math.abs(pr - w.rel_end) <= 0.075) pauseIdx = pi;
+            });
+            if (hasBreak || pauseIdx >= 0) {
+              const bm = document.createElement("span");
+              bm.className = "break-marker";
+              bm.textContent = pauseIdx >= 0 ? `∥ +${Math.round(pausesMs[pauseIdx])}ms` : "∥ boundary";
+              wordRibbonEl.appendChild(bm);
+            }
+          }
+        });
       }
 
       function renderDeck(clip) {
@@ -736,16 +1452,26 @@
         });
       }
 
-      function drawStretchCurve(clip) {
+      function drawStretchCurve(clip, progressRel) {
         const ctx = stretchCanvas.getContext("2d");
         const W = stretchCanvas.width, H = stretchCanvas.height;
         ctx.clearRect(0, 0, W, H);
         const curve = clip.stretch_curve || [];
         if (!curve.length) return;
 
+        // Shaded word-class background bands (content = soft warm tint, function = cool slate tint)
+        (clip.word_spans || []).forEach((w) => {
+          const x0 = w.rel_start * W;
+          const x1 = w.rel_end * W;
+          ctx.fillStyle = w.is_function ? "rgba(100, 116, 139, 0.08)" : "rgba(201, 63, 39, 0.07)";
+          ctx.fillRect(x0, 14, Math.max(1, x1 - x0), H - 28);
+        });
+
+        const yFor = (val) => H - 18 - ((Math.min(2.30, Math.max(0.95, val)) - 0.95) / 1.35) * (H - 36);
+
         // Reference 1.70x uniform line
-        const yFor = (val) => H - 14 - ((Math.min(2.3, Math.max(0.95, val)) - 0.95) / 1.35) * (H - 28);
-        ctx.strokeStyle = "#d3d5cd";
+        ctx.strokeStyle = "#cfd2c9";
+        ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         const y17 = yFor(1.7);
@@ -754,20 +1480,33 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Interior pause vertical bands
+        // Linguistic phrase boundary vertical guides (green dashed)
+        (clip.phrase_breaks_rel || []).forEach((rel) => {
+          const x = rel * W;
+          ctx.strokeStyle = "rgba(27, 110, 68, 0.55)";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x, 12);
+          ctx.lineTo(x, H - 12);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        // Inserted room-tone interior pause vertical bands (terracotta)
         (clip.pause_positions_rel || []).forEach((rel) => {
           const x = rel * W;
-          ctx.fillStyle = "rgba(201, 63, 39, 0.14)";
-          ctx.fillRect(x - 6, 8, 12, H - 16);
+          ctx.fillStyle = "rgba(201, 63, 39, 0.16)";
+          ctx.fillRect(x - 5, 10, 10, H - 20);
           ctx.strokeStyle = "#c93f27";
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(x, 8);
-          ctx.lineTo(x, H - 8);
+          ctx.moveTo(x, 10);
+          ctx.lineTo(x, H - 10);
           ctx.stroke();
         });
 
-        // Non-uniform stretch curve
+        // Non-uniform stretch curve alpha(t)
         ctx.strokeStyle = "#c93f27";
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -778,12 +1517,25 @@
         });
         ctx.stroke();
 
-        // Labels
-        ctx.fillStyle = "#5b606b";
+        // Live playback cursor
+        if (progressRel !== null && progressRel >= 0 && progressRel <= 1) {
+          const px = progressRel * W;
+          ctx.strokeStyle = "#141518";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px, 6);
+          ctx.lineTo(px, H - 6);
+          ctx.stroke();
+        }
+
+        // Crisp axis labels with subtle backdrop so curve never collides with text
         ctx.font = "10.5px ui-monospace, monospace";
-        ctx.fillText("2.2x vowels", 6, 14);
-        ctx.fillText("1.7x uniform", W - 78, y17 - 4);
-        ctx.fillText("1.0x plosives", 6, H - 4);
+        ctx.fillStyle = "rgba(250, 250, 248, 0.90)";
+        ctx.fillRect(W - 86, y17 - 14, 82, 13);
+        ctx.fillStyle = "#555a64";
+        ctx.fillText("2.2x content / boundary", 6, 12);
+        ctx.fillText("1.7x uniform", W - 82, y17 - 4);
+        ctx.fillText("1.0x function / plosive", 6, H - 4);
       }
 
       function drawWaveforms(clip) {
@@ -809,6 +1561,196 @@
         drawHalf(tw, H * 0.74, H * 0.40, "#c93f27");
       }
 
+      // ---- Blind A/B Ear Test Logic ----
+      function renderBlindClip(autoplay) {
+        const clip = manifest.clips[clipIdx];
+        const vRec = (blindState.votes && blindState.votes[clip.clip_id]) || { choice: null, criteria: [], note: "" };
+
+        // Update progress counter
+        const judgedCount = manifest.clips.filter(c => blindState.votes[c.clip_id] && blindState.votes[c.clip_id].choice).length;
+        blindProgressEl.textContent = `${judgedCount} / ${manifest.clips.length} clips judged`;
+
+        // Sync vote buttons
+        voteButtons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(vRec.choice === btn.dataset.vote));
+        });
+        rubricChecks.forEach((cb) => {
+          cb.checked = (vRec.criteria || []).includes(cb.value);
+        });
+        blindNoteInput.value = vRec.note || "";
+
+        if (blindRevealed) renderRevealTable();
+        loadBlindSlot(activeBlindSlot || "ref", autoplay);
+      }
+
+      function loadBlindSlot(slot, autoplay) {
+        const clip = manifest.clips[clipIdx];
+        activeBlindSlot = slot;
+        const map = blindState.assignments[clip.clip_id];
+        const methodKey = slot === "ref" ? "natural" : map[slot];
+        const labelTxt = slot === "ref"
+          ? `Reference · Natural (1.0x) — ${clip.cefr_level} Sentence ${clipIdx + 1}`
+          : `Sample ${slot} (1.7x, blinded) — ${clip.cefr_level} Sentence ${clipIdx + 1}`;
+        blindTrackLabel.textContent = labelTxt;
+        [blindRefBtn, blindABtn, blindBBtn].forEach((b) => {
+          b.classList.toggle("playing", b.dataset.slot === slot);
+        });
+        audioEl.src = clip.files[methodKey];
+        blindScrubber.value = 0;
+        if (autoplay) {
+          audioEl.play().catch(() => {});
+          announce(`Playing ${labelTxt}`);
+        } else {
+          blindPlayBtn.textContent = "Play";
+        }
+      }
+
+      function saveCurrentVote(partial) {
+        const clip = manifest.clips[clipIdx];
+        const existing = blindState.votes[clip.clip_id] || { choice: null, criteria: [], note: "" };
+        blindState.votes[clip.clip_id] = { ...existing, ...partial };
+        saveBlindState();
+        renderTabs();
+        const judgedCount = manifest.clips.filter(c => blindState.votes[c.clip_id] && blindState.votes[c.clip_id].choice).length;
+        blindProgressEl.textContent = `${judgedCount} / ${manifest.clips.length} clips judged`;
+        if (blindRevealed) renderRevealTable();
+      }
+
+      function renderRevealTable() {
+        const [m1, m2] = blindPairSelect.value.split("__");
+        const tally = { [m1]: 0, [m2]: 0, tie: 0, unjudged: 0 };
+        blindRevealBody.textContent = "";
+        manifest.clips.forEach((c, idx) => {
+          const map = blindState.assignments[c.clip_id];
+          const v = blindState.votes[c.clip_id] || {};
+          let pickTxt = "Not judged";
+          if (v.choice === "A") {
+            tally[map.A] = (tally[map.A] || 0) + 1;
+            pickTxt = `${METHOD_NAMES[map.A]} (A)`;
+          } else if (v.choice === "B") {
+            tally[map.B] = (tally[map.B] || 0) + 1;
+            pickTxt = `${METHOD_NAMES[map.B]} (B)`;
+          } else if (v.choice === "tie") {
+            tally.tie += 1;
+            pickTxt = "Tie / Unsure";
+          } else {
+            tally.unjudged += 1;
+          }
+          const tr = document.createElement("tr");
+          const tags = (v.criteria || []).join(", ");
+          const note = v.note ? (tags ? `${tags} · ${v.note}` : v.note) : (tags || "—");
+          [
+            `${c.cefr_level} #${idx + 1}`,
+            METHOD_NAMES[map.A],
+            METHOD_NAMES[map.B],
+            pickTxt,
+            note
+          ].forEach((txt) => {
+            const td = document.createElement("td");
+            td.textContent = txt;
+            tr.appendChild(td);
+          });
+          blindRevealBody.appendChild(tr);
+        });
+        blindRevealSummary.textContent =
+          `Unblinded Tally: ${METHOD_NAMES[m1]} ${tally[m1]} · ${METHOD_NAMES[m2]} ${tally[m2]} · Tie ${tally.tie}` +
+          (tally.unjudged ? ` (${tally.unjudged} unjudged)` : "");
+        blindRevealBox.classList.remove("panel-hidden");
+      }
+
+      // ---- Event Listeners ----
+      modeStudioBtn.addEventListener("click", () => setMode("studio"));
+      modeBlindBtn.addEventListener("click", () => setMode("blind"));
+
+      blindPairSelect.addEventListener("change", () => {
+        blindRevealed = false;
+        blindRevealBox.classList.add("panel-hidden");
+        blindRevealBtn.textContent = "Reveal Unblinded Tally";
+        loadOrInitBlindState();
+        renderTabs();
+        renderBlindClip(false);
+      });
+
+      blindReshuffleBtn.addEventListener("click", () => {
+        blindRevealed = false;
+        blindRevealBox.classList.add("panel-hidden");
+        blindRevealBtn.textContent = "Reveal Unblinded Tally";
+        blindState = freshBlindState();
+        saveBlindState();
+        renderTabs();
+        renderBlindClip(false);
+        announce("Blind A/B assignments reshuffled and votes cleared.");
+      });
+
+      blindRefBtn.addEventListener("click", () => loadBlindSlot("ref", true));
+      blindABtn.addEventListener("click", () => loadBlindSlot("A", true));
+      blindBBtn.addEventListener("click", () => loadBlindSlot("B", true));
+
+      voteButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const choice = btn.dataset.vote;
+          voteButtons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vote === choice)));
+          saveCurrentVote({ choice });
+          announce(`Recorded blind choice: ${choice === "tie" ? "Tie" : "Sample " + choice}.`);
+        });
+      });
+
+      rubricChecks.forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const checked = rubricChecks.filter(x => x.checked).map(x => x.value);
+          saveCurrentVote({ criteria: checked });
+        });
+      });
+
+      blindNoteInput.addEventListener("input", () => {
+        saveCurrentVote({ note: blindNoteInput.value });
+      });
+
+      blindPrevBtn.addEventListener("click", () => selectClip(clipIdx - 1, false));
+      blindNextBtn.addEventListener("click", () => selectClip(clipIdx + 1, false));
+
+      blindRevealBtn.addEventListener("click", () => {
+        blindRevealed = !blindRevealed;
+        if (blindRevealed) {
+          renderRevealTable();
+          blindRevealBtn.textContent = "Hide Unblinded Tally";
+          announce("Revealed unblinded A/B tally.");
+        } else {
+          blindRevealBox.classList.add("panel-hidden");
+          blindRevealBtn.textContent = "Reveal Unblinded Tally";
+        }
+      });
+
+      blindExportBtn.addEventListener("click", () => {
+        const exportRows = manifest.clips.map((c) => {
+          const map = blindState.assignments[c.clip_id];
+          const v = blindState.votes[c.clip_id] || { choice: null, criteria: [], note: "" };
+          const winnerMethod = v.choice === "A" ? map.A : (v.choice === "B" ? map.B : (v.choice || null));
+          return {
+            clip_id: c.clip_id,
+            cefr_level: c.cefr_level,
+            sentence: c.sentence,
+            blind_slot_A: map.A,
+            blind_slot_B: map.B,
+            blind_choice: v.choice,
+            chosen_method: winnerMethod,
+            criteria: v.criteria || [],
+            note: v.note || ""
+          };
+        });
+        const blob = new Blob(
+          [JSON.stringify({ exported_at: new Date().toISOString(), pair: blindPairSelect.value, picks: exportRows }, null, 2)],
+          { type: "application/json" }
+        );
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "tempowright-blind-picks.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        announce("Exported blind listening picks JSON.");
+      });
+
       tourBtn.addEventListener("click", () => {
         if (tourQueue.length > 0) {
           stopTour();
@@ -822,47 +1764,85 @@
         loadTrack(first, true);
       });
 
-      playBtn.addEventListener("click", () => {
+      function togglePlay() {
         stopTour();
         if (audioEl.paused) audioEl.play().catch(() => {});
         else audioEl.pause();
-      });
+      }
+      playBtn.addEventListener("click", togglePlay);
+      blindPlayBtn.addEventListener("click", togglePlay);
 
-      audioEl.addEventListener("play", () => { playBtn.textContent = "Pause"; });
-      audioEl.addEventListener("pause", () => { playBtn.textContent = "Play"; });
+      audioEl.addEventListener("play", () => {
+        playBtn.textContent = "Pause";
+        blindPlayBtn.textContent = "Pause";
+      });
+      audioEl.addEventListener("pause", () => {
+        playBtn.textContent = "Play";
+        blindPlayBtn.textContent = "Play";
+      });
       audioEl.addEventListener("ended", () => {
-        if (tourQueue.length > 0) {
+        if (activeMode === "studio" && tourQueue.length > 0) {
           const next = tourQueue.shift();
           loadTrack(next, true);
           return;
         }
         stopTour();
         playBtn.textContent = "Play";
+        blindPlayBtn.textContent = "Play";
+        if (activeMode === "studio" && manifest) {
+          drawStretchCurve(manifest.clips[clipIdx], null);
+          document.querySelectorAll(".word-pill.active-word").forEach(el => el.classList.remove("active-word"));
+        }
       });
+
       audioEl.addEventListener("timeupdate", () => {
         const d = audioEl.duration || 0;
         const t = audioEl.currentTime || 0;
-        timeReadout.textContent = `${t.toFixed(2)}s / ${d.toFixed(2)}s`;
-        if (d > 0) scrubber.value = Math.round((t / d) * 1000);
+        const readout = `${t.toFixed(2)}s / ${d.toFixed(2)}s`;
+        const val = d > 0 ? Math.round((t / d) * 1000) : 0;
+        timeReadout.textContent = readout;
+        blindTimeReadout.textContent = readout;
+        scrubber.value = val;
+        blindScrubber.value = val;
+        if (activeMode === "studio" && d > 0 && manifest) {
+          const rel = Math.min(1, Math.max(0, t / d));
+          const clip = manifest.clips[clipIdx];
+          drawStretchCurve(clip, rel);
+          const spans = clip.word_spans || [];
+          document.querySelectorAll(".word-pill").forEach((pill) => {
+            const w = spans[Number(pill.dataset.wordIdx)];
+            pill.classList.toggle("active-word", Boolean(w && rel >= w.rel_start && rel <= w.rel_end));
+          });
+        }
       });
 
-      scrubber.addEventListener("input", () => {
+      function onScrub(inputEl) {
         const d = audioEl.duration || 0;
-        if (d > 0) audioEl.currentTime = (Number(scrubber.value) / 1000) * d;
-      });
+        if (d > 0) audioEl.currentTime = (Number(inputEl.value) / 1000) * d;
+      }
+      scrubber.addEventListener("input", () => onScrub(scrubber));
+      blindScrubber.addEventListener("input", () => onScrub(blindScrubber));
 
       document.addEventListener("keydown", (e) => {
-        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
         if (e.code === "Space") {
           e.preventDefault();
-          playBtn.click();
+          togglePlay();
         } else if (e.key === "ArrowRight") {
           selectClip(clipIdx + 1, false);
         } else if (e.key === "ArrowLeft") {
           selectClip(clipIdx - 1, false);
-        } else if (["1", "2", "3", "4"].includes(e.key)) {
+        } else if (activeMode === "studio" && ["1", "2", "3", "4"].includes(e.key)) {
           const idx = Number(e.key) - 1;
-          if (TRACKS[idx]) loadTrack(TRACKS[idx].key, true);
+          if (TRACKS[idx]) { stopTour(); loadTrack(TRACKS[idx].key, true); }
+        } else if (activeMode === "blind") {
+          const k = e.key.toLowerCase();
+          if (k === "r") loadBlindSlot("ref", true);
+          else if (k === "a") loadBlindSlot("A", true);
+          else if (k === "b") loadBlindSlot("B", true);
+          else if (k === "q") document.getElementById("vote-a-btn").click();
+          else if (k === "w") document.getElementById("vote-tie-btn").click();
+          else if (k === "e") document.getElementById("vote-b-btn").click();
         }
       });
 

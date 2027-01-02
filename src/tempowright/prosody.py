@@ -16,7 +16,8 @@ import re
 import numpy as np
 
 # Curated closed-class English function words (articles, auxiliaries, prepositions,
-# pronouns, conjunctions, particles) that native speakers barely stretch in clear speech.
+# pronouns, conjunctions, particles, and unstressed contractions) that native speakers
+# keep short in deliberate clear speech so content words stand out.
 FUNCTION_WORDS: frozenset[str] = frozenset(
     {
         "a", "an", "the",
@@ -32,6 +33,8 @@ FUNCTION_WORDS: frozenset[str] = frozenset(
         "and", "or", "but", "nor", "so", "yet", "if", "while", "when", "where",
         "because", "although", "though", "until", "unless", "since", "whether",
         "who", "whom", "whose", "which", "what", "there", "here", "not", "no", "very",
+        "it's", "that's", "there's", "he's", "she's", "we're", "they're", "you're", "i'm",
+        "i've", "we've", "they've", "you've", "i'll", "we'll", "they'll", "you'll",
     }
 )
 
@@ -93,6 +96,29 @@ class ProsodyPlan:
     total_syllables: int
     content_ratio: float
     punctuation_count: int
+
+
+@dataclass(frozen=True)
+class AlignedWordSpan:
+    """Acoustic-warped word span on the clip timeline [0, 1] with prosodic role tags."""
+    text: str
+    clean: str
+    is_function: bool
+    is_phrase_final: bool
+    syllables: int
+    rel_start: float
+    rel_end: float
+    prominence: float
+    trailing_punct: str
+
+
+@dataclass(frozen=True)
+class AlignedProsody:
+    """Linguistic plan warped monotonically onto the clip's active acoustic speech span."""
+    spans: tuple[AlignedWordSpan, ...]
+    breaks: tuple[ProsodicBreak, ...]
+    active_rel_start: float
+    active_rel_end: float
 
 
 def count_syllables(word: str) -> int:
@@ -266,3 +292,142 @@ def sample_linguistic_prominence(plan: ProsodyPlan, n_frames: int) -> np.ndarray
         kernel = np.array([0.12, 0.22, 0.32, 0.22, 0.12], dtype=np.float32)
         prom = np.convolve(np.pad(prom, 2, mode="edge"), kernel, mode="valid")
     return np.clip(prom, 0.2, 1.0).astype(np.float32)
+
+
+def align_plan_to_acoustics(
+    plan: ProsodyPlan,
+    rms_db: np.ndarray,
+    voiced_prob: np.ndarray | None = None,
+) -> AlignedProsody:
+    """Warp orthographic word spans and phrase breaks monotonically onto active speech energy.
+
+    Anchoring to the active speech core [active_start, active_end] prevents leading/trailing
+    margins from shifting word positions, while weighting by acoustic speech activity pulls
+    word edges toward low-energy inter-word dips instead of cutting across vowel nuclei.
+    """
+    n_frames = len(rms_db)
+    if n_frames <= 0 or not plan.tokens:
+        return AlignedProsody(spans=(), breaks=plan.breaks, active_rel_start=0.0, active_rel_end=1.0)
+
+    active_idx = np.flatnonzero(rms_db >= -34.0)
+    if len(active_idx) >= 2:
+        a0 = max(0, int(active_idx[0]) - 1)
+        a1 = min(n_frames - 1, int(active_idx[-1]) + 1)
+    else:
+        a0, a1 = 0, n_frames - 1
+
+    span_len = max(1, a1 - a0 + 1)
+    sub_db = rms_db[a0 : a1 + 1]
+    speech_act = np.clip((sub_db + 34.0) / 26.0, 0.0, 1.0).astype(np.float64)
+    if voiced_prob is not None and len(voiced_prob) == n_frames:
+        sub_v = np.asarray(voiced_prob[a0 : a1 + 1], dtype=np.float64)
+        speech_act = 0.65 * speech_act + 0.35 * np.clip(sub_v, 0.0, 1.0)
+
+    # Monotonic cumulative acoustic mass (0.30 floor keeps word duration proportions realistic)
+    density = 0.30 + 0.70 * speech_act
+    cum = np.concatenate(([0.0], np.cumsum(density)))
+    cum = cum / max(float(cum[-1]), 1e-9)
+    frame_rels = (a0 + np.arange(span_len + 1, dtype=np.float64)) / float(n_frames)
+
+    def _warp(orth_rel: float) -> float:
+        r = float(np.clip(orth_rel, 0.0, 1.0))
+        return float(np.interp(r, cum, frame_rels))
+
+    # Identify which token indices immediately precede a linguistic prosodic break
+    break_token_indices: set[int] = set()
+    for br in plan.breaks:
+        best_i = min(range(len(plan.tokens)), key=lambda i: abs(plan.tokens[i].rel_end - br.rel_pos))
+        break_token_indices.add(best_i)
+    last_idx = len(plan.tokens) - 1
+
+    aligned_spans: list[AlignedWordSpan] = []
+    for i, tok in enumerate(plan.tokens):
+        rs = _warp(tok.rel_start)
+        re_ = max(rs + 1e-4, _warp(tok.rel_end))
+        is_pf = (i in break_token_indices) or (i == last_idx)
+        aligned_spans.append(
+            AlignedWordSpan(
+                text=tok.text,
+                clean=tok.clean,
+                is_function=tok.is_function,
+                is_phrase_final=is_pf,
+                syllables=tok.syllables,
+                rel_start=round(float(np.clip(rs, 0.0, 1.0)), 4),
+                rel_end=round(float(np.clip(re_, 0.0, 1.0)), 4),
+                prominence=tok.prominence,
+                trailing_punct=tok.trailing_punct,
+            )
+        )
+
+    aligned_breaks: list[ProsodicBreak] = []
+    for br in plan.breaks:
+        wpos = float(np.clip(_warp(br.rel_pos), 0.14, 0.86))
+        aligned_breaks.append(ProsodicBreak(rel_pos=wpos, strength=br.strength, reason=br.reason))
+
+    return AlignedProsody(
+        spans=tuple(aligned_spans),
+        breaks=tuple(aligned_breaks),
+        active_rel_start=float(a0) / float(n_frames),
+        active_rel_end=float(a1 + 1) / float(n_frames),
+    )
+
+
+def sample_aligned_word_fields(
+    aligned: AlignedProsody,
+    n_frames: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Project aligned content-word prominence, function-word mask, and pre-boundary lengthening onto frames.
+
+    Returns:
+        prominence: [n_frames] in [0.2, 1.0]
+        content_factor: [n_frames] in [0.0, 1.0] (0 = function word, 1 = prominent content word)
+        pre_boundary_boost: [n_frames] in [0.0, 1.0] (peaks on trailing half of phrase-final words)
+    """
+    if n_frames <= 0:
+        z = np.zeros(0, dtype=np.float32)
+        return z, z, z
+    if not aligned.spans:
+        return (
+            np.full(n_frames, 0.7, dtype=np.float32),
+            np.full(n_frames, 0.7, dtype=np.float32),
+            np.zeros(n_frames, dtype=np.float32),
+        )
+
+    grid = (np.arange(n_frames, dtype=np.float32) + 0.5) / float(n_frames)
+    prom = np.full(n_frames, 0.55, dtype=np.float32)
+    content_f = np.full(n_frames, 0.55, dtype=np.float32)
+    pre_bound = np.zeros(n_frames, dtype=np.float32)
+
+    for span in aligned.spans:
+        mask = (grid >= span.rel_start) & (grid <= span.rel_end)
+        if not np.any(mask):
+            continue
+        prom[mask] = span.prominence
+        if span.is_function:
+            content_f[mask] = 0.0
+        else:
+            # Multi-syllable content words carry higher lengthening weight than 1-syllable content words
+            syl_boost = min(1.0, 0.78 + 0.09 * min(span.syllables, 3))
+            content_f[mask] = syl_boost
+
+        # Pre-boundary lengthening (Klatt 1975 / Picheny 1986): lengthen the trailing 55% of
+        # phrase-final words right before interior phrase breaks (comma/clause boundaries).
+        if span.is_phrase_final and span.rel_end < 0.90:
+            span_w = max(1e-4, span.rel_end - span.rel_start)
+            local_u = (grid[mask] - span.rel_start) / span_w
+            ramp = np.clip((local_u - 0.35) / 0.65, 0.0, 1.0)
+            strength = 1.0 if any(c in span.trailing_punct for c in ",;:—") else 0.72
+            pre_bound[mask] = np.maximum(pre_bound[mask], strength * ramp)
+
+    # Smooth gently across 3 frames (~30 ms) so word transitions stay click-free while keeping contrast sharp
+    if n_frames >= 3:
+        k3 = np.array([0.22, 0.56, 0.22], dtype=np.float32)
+        prom = np.convolve(np.pad(prom, 1, mode="edge"), k3, mode="valid")
+        content_f = np.convolve(np.pad(content_f, 1, mode="edge"), k3, mode="valid")
+        pre_bound = np.convolve(np.pad(pre_bound, 1, mode="edge"), k3, mode="valid")
+
+    return (
+        np.clip(prom, 0.2, 1.0).astype(np.float32),
+        np.clip(content_f, 0.0, 1.0).astype(np.float32),
+        np.clip(pre_bound, 0.0, 1.0).astype(np.float32),
+    )

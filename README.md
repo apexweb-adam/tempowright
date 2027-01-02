@@ -10,10 +10,11 @@
 
 ## 10-Second One-Click Judge Magic
 
-Open **[https://apexweb-adam.github.io/tempowright/](https://apexweb-adam.github.io/tempowright/)** (or open `demo/index.html` locally in any browser with zero setup) and click **10s A/B Tour** or press `1 / 2 / 3 / 4`:
+Open **[https://apexweb-adam.github.io/tempowright/](https://apexweb-adam.github.io/tempowright/)** (or open `demo/index.html` locally in any browser with zero setup) and click **Compare A/B/C** or press `1 / 2 / 3 / 4`:
 
 - Compare **Natural (1.0x)**, **Uniform Phase Vocoder (1.7x)**, **Uniform WSOLA (1.7x)**, and **TempoWright Teacher Tempo (1.7x)** across 6 unseen-speaker CEFR A1-C2 sentences.
-- Inspect the live non-uniform stretch curve `alpha(t)`, interior phrase pause markers, waveform envelope comparison, and per-clip measured metrics.
+- Inspect the **Word-Level Teacher Tempo Allocation** and live non-uniform timing curve `alpha(t)` showing lengthened content words, short closed-class function words, phrase-boundary markers, synchronized playhead, waveform envelope comparison, and per-clip measured metrics.
+- Switch to **Blind A/B Ear Test** to audition anonymized 1.7x clips against the Natural (1.0x) voice anchor using keyboard shortcuts (`R / A / B` to listen, `Q / W / E` to vote), reveal the unblinded tally, and export picks as JSON for final human-ear clip selection.
 - All bundled demo audio uses redistributable **CC0** synthetic speech (`en_US-joe-medium`, OHF-Voice/voice-datasets) with zero official competition data.
 
 ```bash
@@ -51,15 +52,15 @@ flowchart LR
 Full methodology, CEFR breakdown, and raw results: **[`BENCHMARKS.md`](BENCHMARKS.md)** and [`artifacts/benchmarks.json`](artifacts/benchmarks.json).  
 *Evaluated on the clearly labelled synthetic unseen-speaker sample set (`data/sample_synthetic/`, verified Public Domain / CC0 / CC BY 4.0 voices, NOT official MDC competition recordings).*
 
-| Method | Ratio Err vs 1.7x | Internal Edge-Silence Check (<=12 ms added) | WavLM SV (vs Slow Ref) | WavLM SV (vs Natural) | Local ASR WER | Objective Quality Proxy | CPU RTF |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Uniform Phase Vocoder (1.7x) | 0.00000 | 11.1% | 0.9266 | 0.9413 | 0.1381 | 0.9528 | 0.023x |
-| Uniform WSOLA (1.7x, length-corrected) | 0.00000 | 38.9% | 0.9550 | 0.9705 | 0.1487 | 0.9531 | 0.012x |
-| TempoWright Teacher Tempo (single DSP) | 0.00000 | **100.0%** | 0.9553 | 0.9694 | 0.1102 | 0.9665 | **0.054x** |
-| TempoWright + Acoustic/ASR Rerank (no WavLM) | 0.00000 | **100.0%** | 0.9543 | 0.9676 | 0.1182 | **0.9704** | 0.355x |
-| **TempoWright + Full Local Rerank (WavLM + ASR)** | **0.00000** | **100.0%** | **0.9563** | **0.9707** | **0.1080** | **0.9695** | **0.683x** |
+| Method | Ratio Err vs 1.7x | Internal Edge-Silence Check (<=12 ms added) | WavLM SV (vs Slow Ref) | WavLM SV (vs Natural) | Local ASR WER | Objective Quality Proxy | Content − Function Contrast | Phrase Boundary Stretch |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Uniform Phase Vocoder (1.7x) | 0.00000 | 11.1% | 0.9266 | 0.9413 | 0.1321 | 0.9528 | +0.000x | 1.700x |
+| Uniform WSOLA (1.7x, length-corrected) | 0.00000 | 38.9% | 0.9550 | 0.9705 | 0.1431 | 0.9531 | +0.000x | 1.700x |
+| TempoWright Teacher Tempo (single DSP) | 0.00000 | **100.0%** | 0.9576 | 0.9724 | 0.1451 | 0.9655 | +0.127x | **2.074x** |
+| TempoWright + Acoustic/ASR Rerank (no WavLM) | 0.00000 | **100.0%** | **0.9594** | 0.9700 | 0.1090 | **0.9732** | **+0.136x** | 1.892x |
+| **TempoWright + Full Local Rerank (WavLM + ASR)** | **0.00000** | **100.0%** | **0.9593** | **0.9729** | **0.1043** | **0.9724** | **+0.134x** | **1.967x** |
 
-*Note: Our internal edge-silence guard (`<=12 ms` relative edge silence / `<=8 ms` digital zeros) is stricter than the official leaderboard padding check; in the public DrivenData reference benchmark, length-corrected uniform WSOLA passed the official leaderboard check (`0.9088` speaker_sim).*
+*Note: Single-pass DSP raises WavLM speaker similarity and timing contrast but can occasionally increase ASR WER without per-clip reranking; full local reranking reduces WER to `0.1043` (-3.88 pp vs Uniform WSOLA) while beating baselines across WavLM SV and quality proxy. Our internal edge-silence guard (`<=12 ms` relative edge silence / `<=8 ms` digital zeros) is stricter than the official leaderboard padding check; in the public DrivenData reference benchmark, length-corrected uniform WSOLA passed the official leaderboard check (`0.9088` speaker_sim).*
 
 ---
 

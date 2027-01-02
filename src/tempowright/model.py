@@ -19,7 +19,13 @@ import soundfile as sf
 from scipy.optimize import minimize
 
 from .acoustics import AcousticProfile, analyze_acoustics, find_interior_valleys
-from .prosody import ProsodyPlan, plan_prosody, sample_linguistic_prominence
+from .prosody import (
+    AlignedProsody,
+    ProsodyPlan,
+    align_plan_to_acoustics,
+    plan_prosody,
+    sample_aligned_word_fields,
+)
 from .tsm import PauseEvent, nonuniform_ps_wsola
 
 
@@ -28,25 +34,27 @@ class PacingParams:
     """Learned (or preset) Teacher Tempo pacing parameters.
 
     Calibrated to preserve vocal-tract formant integrity and WavLM speaker identity while
-    protecting plosive bursts and expanding content vowels + real phrase boundaries.
+    protecting plosive bursts, keeping closed-class function words short, and lengthening
+    stressed content words and interior phrase boundaries.
     """
     # Relative stretch weights before exact 1.700x budget normalization
-    w_transient: float = 0.48       # plosives / bursts stretched gently (zero double-burst stutter)
-    w_fricative: float = 0.70       # unvoiced fricatives stretched moderately
-    w_function_voiced: float = 0.84 # function words stretch less than content words
+    w_transient: float = 0.44       # plosives / bursts stretched gently (zero double-burst stutter)
+    w_fricative: float = 0.68       # unvoiced fricatives stretched moderately
+    w_function_voiced: float = 0.54 # closed-class function words stay noticeably shorter than content words
     w_content_voiced: float = 1.00  # stressed content vowels carry primary elongation
-    w_valley_expand: float = 1.65   # existing acoustic valleys stretch smoothly in-place
-    # Continuous boost on acoustic valleys near linguistic phrase breaks
-    phrase_valley_boost: float = 0.85
+    w_valley_expand: float = 1.85   # existing acoustic valleys stretch smoothly in-place
+    # Continuous boost on acoustic valleys & pre-boundary syllables near linguistic phrase breaks
+    phrase_valley_boost: float = 1.25
+    pre_boundary_boost: float = 0.28
     # Pause budget regression for deep inter-phrase silences (<-30 dB, >=25 ms)
-    pause_share_base: float = 0.045
-    pause_share_cefr: float = 0.025
-    pause_share_words: float = 0.020
-    pause_share_punct: float = 0.025
+    pause_share_base: float = 0.048
+    pause_share_cefr: float = 0.026
+    pause_share_words: float = 0.022
+    pause_share_punct: float = 0.028
     pause_share_min: float = 0.00
-    pause_share_max: float = 0.12
+    pause_share_max: float = 0.13
     # Maximum/minimum single interior micro-pause duration (seconds)
-    max_single_pause_s: float = 0.115
+    max_single_pause_s: float = 0.120
     min_single_pause_s: float = 0.040
 
 
@@ -175,6 +183,8 @@ class TeacherTempoModel:
 
         features: list[np.ndarray] = []
         target_pause_shares: list[float] = []
+        pair_ratios: list[float] = []
+        pair_noise_dbs: list[float] = []
         voiced_ratios: list[float] = []
         unvoiced_ratios: list[float] = []
 
@@ -184,10 +194,13 @@ class TeacherTempoModel:
             dur_n = len(nat) / float(sr_n)
             dur_s = len(slow) / float(sr_s)
             added_time = max(0.05, dur_s - dur_n)
+            pair_ratios.append(dur_s / max(dur_n, 1e-6))
 
             plan = plan_prosody(row.get("sentence", ""), row.get("cefr_level", "B1"))
             prof_n = analyze_acoustics(nat, sr_n)
             prof_s = analyze_acoustics(slow, sr_s)
+            peak_s = max(float(np.max(prof_s.rms)), 1e-6)
+            pair_noise_dbs.append(20.0 * np.log10(max(prof_s.noise_floor_rms, 1e-7) / peak_s))
 
             # Empirical interior pause time growth between natural and slow reading
             pause_n = prof_n.pause_fraction * dur_n * 0.80
@@ -211,10 +224,12 @@ class TeacherTempoModel:
 
         X = np.vstack(features)
         y = np.array(target_pause_shares, dtype=np.float64)
+        ratios_arr = np.array(pair_ratios, dtype=np.float64)
+        noise_arr = np.array(pair_noise_dbs, dtype=np.float64)
 
-        # Fit K-fold regularized checkpoints (L2 shrinkage toward empirically calibrated phonetic prior)
-        prior = np.array([0.045, 0.025, 0.020, 0.025], dtype=np.float64)
-        bounds = [(0.00, 0.09), (0.0, 0.05), (0.0, 0.04), (0.0, 0.05)]
+        # Fit multi-threshold filtered K-fold checkpoints ("model soup" weight averaging)
+        prior = np.array([0.048, 0.026, 0.022, 0.028], dtype=np.float64)
+        bounds = [(0.00, 0.095), (0.0, 0.05), (0.0, 0.045), (0.0, 0.055)]
         reg_lambda = 4.0
 
         def _fit_subset(idxs: np.ndarray) -> PacingParams:
@@ -230,32 +245,44 @@ class TeacherTempoModel:
             w = res.x if res.success else prior
             med_v = float(np.median(voiced_ratios)) if voiced_ratios else 1.55
             med_u = float(np.median(unvoiced_ratios)) if unvoiced_ratios else 1.25
-            uv_rel = float(np.clip(0.55 + 0.35 * ((med_u - 1.0) / max(med_v - 1.0, 0.25)), 0.62, 0.78))
+            uv_rel = float(np.clip(0.54 + 0.30 * ((med_u - 1.0) / max(med_v - 1.0, 0.25)), 0.60, 0.74))
+            # Keep closed-class function words clearly shorter than stressed content words
+            func_w = float(np.clip(0.46 + 0.14 * uv_rel, 0.48, 0.60))
             return PacingParams(
-                w_transient=round(float(np.clip(uv_rel * 0.68, 0.42, 0.56)), 4),
+                w_transient=round(float(np.clip(uv_rel * 0.64, 0.38, 0.50)), 4),
                 w_fricative=round(uv_rel, 4),
-                w_function_voiced=round(float(np.clip(0.76 + 0.12 * uv_rel, 0.78, 0.88)), 4),
+                w_function_voiced=round(func_w, 4),
                 w_content_voiced=1.0,
-                w_valley_expand=1.65,
-                phrase_valley_boost=0.85,
+                w_valley_expand=1.85,
+                phrase_valley_boost=1.25,
+                pre_boundary_boost=0.28,
                 pause_share_base=round(float(w[0]), 4),
                 pause_share_cefr=round(float(w[1]), 4),
                 pause_share_words=round(float(w[2]), 4),
                 pause_share_punct=round(float(w[3]), 4),
                 pause_share_min=0.00,
-                pause_share_max=0.12,
-                max_single_pause_s=0.115,
+                pause_share_max=0.13,
+                max_single_pause_s=0.120,
                 min_single_pause_s=0.040,
             )
 
         n_samples = len(X)
         k = max(1, min(n_ensemble_folds, n_samples))
         all_idx = np.arange(n_samples)
+        # Progressive filtering tiers (strict -> balanced -> broad) combined with fold holdout
+        filter_tiers = [
+            (1.22, 2.25, -20.0),
+            (1.15, 2.45, -17.0),
+            (1.12, 2.60, -15.0),
+        ]
         checkpoints: list[PacingParams] = []
         for fold in range(k):
-            train_mask = (all_idx % k) != fold if k > 1 else np.ones(n_samples, dtype=bool)
-            if not np.any(train_mask):
-                train_mask = np.ones(n_samples, dtype=bool)
+            lo_r, hi_r, max_noise = filter_tiers[fold % len(filter_tiers)]
+            tier_mask = (ratios_arr >= lo_r) & (ratios_arr <= hi_r) & (noise_arr <= max_noise)
+            fold_mask = (all_idx % k) != fold if k > 1 else np.ones(n_samples, dtype=bool)
+            train_mask = tier_mask & fold_mask
+            if int(np.sum(train_mask)) < max(3, n_samples // 4):
+                train_mask = fold_mask if np.any(fold_mask) else np.ones(n_samples, dtype=bool)
             checkpoints.append(_fit_subset(all_idx[train_mask]))
 
         def _avg(field: str) -> float:
@@ -268,13 +295,14 @@ class TeacherTempoModel:
             w_content_voiced=_avg("w_content_voiced"),
             w_valley_expand=_avg("w_valley_expand"),
             phrase_valley_boost=_avg("phrase_valley_boost"),
+            pre_boundary_boost=_avg("pre_boundary_boost"),
             pause_share_base=_avg("pause_share_base"),
             pause_share_cefr=_avg("pause_share_cefr"),
             pause_share_words=_avg("pause_share_words"),
             pause_share_punct=_avg("pause_share_punct"),
             pause_share_min=0.00,
-            pause_share_max=0.12,
-            max_single_pause_s=0.115,
+            pause_share_max=0.13,
+            max_single_pause_s=0.120,
             min_single_pause_s=0.040,
         )
 
@@ -305,6 +333,7 @@ class TeacherTempoModel:
         p = params_override or self.params
         profile = analyze_acoustics(audio, sr)
         prosody = plan_prosody(sentence, cefr_level)
+        aligned = align_plan_to_acoustics(prosody, profile.rms_db, profile.voiced_prob)
 
         n_in = len(audio)
         target_samples = max(1, int(round(n_in * target_ratio)))
@@ -321,16 +350,16 @@ class TeacherTempoModel:
         )
         pause_share = float(np.clip(pause_share, p.pause_share_min, p.pause_share_max))
 
-        # Match linguistic prosodic breaks strictly to verified interior acoustic valleys
+        # Match acoustically aligned linguistic breaks strictly to verified interior acoustic valleys
         valleys = find_interior_valleys(profile)
         pause_events: list[PauseEvent] = []
-        if valleys and prosody.breaks and added_samples > int(sr * 0.25) and pause_share > 0.0:
+        if valleys and aligned.breaks and added_samples > int(sr * 0.25) and pause_share > 0.0:
             total_pause_budget = int(round(added_samples * pause_share))
             matched: list[tuple[int, float, str]] = []
             used_valleys: set[int] = set()
-            for br in prosody.breaks:
+            for br in aligned.breaks:
                 best_vi = None
-                best_dist = 0.14  # valley must lie within ±14% of planned linguistic break
+                best_dist = 0.14  # valley must lie within ±14% of aligned linguistic break
                 for vi, v in enumerate(valleys):
                     if vi in used_valleys:
                         continue
@@ -360,20 +389,24 @@ class TeacherTempoModel:
                     dur_s = int(np.clip(dur_s, min_s, max_s))
                     pause_events.append(PauseEvent(src_sample=s_idx, duration_samples=dur_s, reason=reason))
 
-        # 2. Compute per-frame relative elongation desirability from acoustics + linguistics
-        prom = sample_linguistic_prominence(prosody, profile.n_frames)
-        # Map linguistic prominence into function-vs-content voiced weight
-        voiced_weight = p.w_function_voiced + (p.w_content_voiced - p.w_function_voiced) * np.clip(
-            (prom - 0.35) / 0.65, 0.0, 1.0
-        )
+        # 2. Compute per-frame non-uniform stretch desirability:
+        #    lengthen content words + phrase boundaries while keeping function words & plosives short.
+        _, content_factor, pre_boundary = sample_aligned_word_fields(aligned, profile.n_frames)
+
+        # Voiced weight separates short function words (w_function_voiced) from stressed content words (w_content_voiced)
+        voiced_weight = p.w_function_voiced + (p.w_content_voiced - p.w_function_voiced) * content_factor
+        # Pre-boundary lengthening on trailing half of phrase-final words before interior breaks
+        voiced_weight = voiced_weight + p.pre_boundary_boost * pre_boundary
+        # Modulate unvoiced/fricative weight mildly by word class so function-word consonants stay crisp & brief
+        class_scale = 0.72 + 0.28 * content_factor
 
         low_energy_gap = np.clip((-profile.rms_db - 22.0) / 14.0, 0.0, 1.0)
-        # Continuous linguistic phrase-break field boosts stretching smoothly on existing phrase valleys
+        # Continuous linguistic phrase-break field boosts stretching smoothly across phrase boundaries
         grid = (np.arange(profile.n_frames, dtype=np.float32) + 0.5) / float(max(1, profile.n_frames))
         break_field = np.zeros(profile.n_frames, dtype=np.float32)
-        for br in prosody.breaks:
+        for br in aligned.breaks:
             dist = np.abs(grid - br.rel_pos)
-            break_field = np.maximum(break_field, br.strength * np.exp(-0.5 * (dist / 0.04) ** 2))
+            break_field = np.maximum(break_field, br.strength * np.exp(-0.5 * (dist / 0.035) ** 2))
 
         # Strictly lock leading and trailing quiet margins (>=50 ms AND up to first/last active speech frame >= -34 dB)
         # to 1.00x so quiet consonant releases or trim pads never inflate into boundary-padding violations.
@@ -392,21 +425,23 @@ class TeacherTempoModel:
 
         raw_desire = (
             profile.voiced_prob * voiced_weight
-            + profile.fricative_prob * p.w_fricative
+            + profile.fricative_prob * (p.w_fricative * class_scale)
             + profile.transient_prob * p.w_transient
             + low_energy_gap * (1.0 - profile.voiced_prob) * (p.w_valley_expand + p.phrase_valley_boost * break_field) * edge_mask
+            + 0.35 * p.phrase_valley_boost * break_field * (1.0 - profile.transient_prob) * edge_mask
         )
-        # Ensure every voiced/unvoiced frame has smooth stretch elasticity
-        raw_desire = np.maximum(raw_desire, p.w_transient)
+        # Floor scales with word class so function-word troughs stay genuinely shorter than content words
+        class_floor = p.w_transient * (0.70 + 0.30 * content_factor)
+        raw_desire = np.maximum(raw_desire, class_floor)
         # Protect plosive bursts smoothly without forcing extreme compensatory vowel stretching
-        raw_desire = raw_desire * (1.0 - 0.55 * profile.transient_prob) + p.w_transient * profile.transient_prob
+        raw_desire = raw_desire * (1.0 - 0.58 * profile.transient_prob) + p.w_transient * profile.transient_prob
         # Lock boundary edges strictly to 0 extra stretch (1.00x pass-through)
         raw_desire = raw_desire * edge_mask
 
-        # Smooth lightly across 30 ms to avoid abrupt tempo jumps
-        if len(raw_desire) >= 5:
-            k = np.array([0.15, 0.22, 0.26, 0.22, 0.15], dtype=np.float32)
-            raw_desire = np.convolve(np.pad(raw_desire, 2, mode="edge"), k, mode="valid")
+        # Smooth lightly across 30 ms to avoid abrupt tempo jumps while preserving content/function contrast
+        if len(raw_desire) >= 3:
+            k3 = np.array([0.22, 0.56, 0.22], dtype=np.float32)
+            raw_desire = np.convolve(np.pad(raw_desire, 1, mode="edge"), k3, mode="valid")
             raw_desire = raw_desire * edge_mask
 
         # Solve exact scaling factor so mean speech stretch hits remaining speech budget
@@ -414,8 +449,8 @@ class TeacherTempoModel:
         speech_target_ratio = max(1.08, (target_samples - pause_total) / float(max(n_in, 1)))
         mean_desire = max(float(np.mean(raw_desire)), 1e-4)
         extra = (speech_target_ratio - 1.0) * (raw_desire / mean_desire)
-        # Keep local stretch in the high-fidelity [1.00, 2.08] sweet spot
-        frame_rates = np.clip(1.0 + extra, 1.00, 2.08).astype(np.float32)
+        # Keep local stretch in the high-fidelity [1.00, 2.22] sweet spot
+        frame_rates = np.clip(1.0 + extra, 1.00, 2.22).astype(np.float32)
         return frame_rates, pause_events, profile, prosody
 
     def synthesize(
@@ -459,6 +494,7 @@ class TeacherTempoModel:
                     w_content_voiced=1.00,
                     w_valley_expand=p.w_valley_expand,
                     phrase_valley_boost=p.phrase_valley_boost,
+                    pre_boundary_boost=p.pre_boundary_boost,
                     pause_share_base=0.0,
                     pause_share_cefr=0.0,
                     pause_share_words=0.0,
@@ -473,12 +509,13 @@ class TeacherTempoModel:
             (
                 "teacher_articulate_crisp",
                 PacingParams(
-                    w_transient=max(0.32, p.w_transient * 0.78),
-                    w_fricative=max(0.55, p.w_fricative * 0.85),
-                    w_function_voiced=max(0.72, p.w_function_voiced * 0.90),
+                    w_transient=max(0.30, p.w_transient * 0.78),
+                    w_fricative=max(0.52, p.w_fricative * 0.86),
+                    w_function_voiced=max(0.38, p.w_function_voiced * 0.82),
                     w_content_voiced=1.00,
-                    w_valley_expand=1.95,
-                    phrase_valley_boost=1.20,
+                    w_valley_expand=2.05,
+                    phrase_valley_boost=1.45,
+                    pre_boundary_boost=min(0.40, p.pre_boundary_boost + 0.08),
                     pause_share_base=0.0,
                     pause_share_cefr=0.0,
                     pause_share_words=0.0,
@@ -492,13 +529,14 @@ class TeacherTempoModel:
             (
                 "teacher_gentle_smooth",
                 PacingParams(
-                    w_transient=min(0.65, p.w_transient * 1.18),
-                    w_fricative=min(0.84, p.w_fricative * 1.12),
-                    w_function_voiced=min(0.92, p.w_function_voiced * 1.06),
+                    w_transient=min(0.58, p.w_transient * 1.15),
+                    w_fricative=min(0.80, p.w_fricative * 1.10),
+                    w_function_voiced=min(0.68, p.w_function_voiced * 1.14),
                     w_content_voiced=1.00,
-                    w_valley_expand=1.40,
-                    phrase_valley_boost=0.50,
-                    pause_share_base=min(0.08, p.pause_share_base + 0.025),
+                    w_valley_expand=1.60,
+                    phrase_valley_boost=0.95,
+                    pre_boundary_boost=max(0.18, p.pre_boundary_boost * 0.80),
+                    pause_share_base=min(0.085, p.pause_share_base + 0.025),
                     pause_share_cefr=p.pause_share_cefr,
                     pause_share_words=p.pause_share_words,
                     pause_share_punct=p.pause_share_punct,
@@ -510,6 +548,80 @@ class TeacherTempoModel:
             ),
         ]
         return profiles
+
+    @staticmethod
+    def summarize_timing(
+        frame_rates: np.ndarray,
+        profile: AcousticProfile,
+        prosody: ProsodyPlan,
+        pause_events: list[PauseEvent],
+    ) -> dict[str, Any]:
+        """Compute measurable content-word, function-word, and phrase-boundary stretch statistics."""
+        aligned = align_plan_to_acoustics(prosody, profile.rms_db, profile.voiced_prob)
+        n_f = len(frame_rates)
+        if n_f == 0:
+            return {
+                "mean_content_stretch": 1.7,
+                "mean_function_stretch": 1.7,
+                "content_function_contrast": 0.0,
+                "mean_boundary_stretch": 1.7,
+                "phrase_breaks_rel": [],
+                "word_spans": [],
+            }
+
+        grid = (np.arange(n_f, dtype=np.float32) + 0.5) / float(n_f)
+        content_vals: list[float] = []
+        function_vals: list[float] = []
+        word_spans: list[dict[str, Any]] = []
+
+        for span in aligned.spans:
+            mask = (grid >= span.rel_start) & (grid <= span.rel_end)
+            if not np.any(mask):
+                idx = int(np.clip(round(0.5 * (span.rel_start + span.rel_end) * (n_f - 1)), 0, n_f - 1))
+                mean_r = float(frame_rates[idx])
+            else:
+                mean_r = float(np.mean(frame_rates[mask]))
+            if span.is_function:
+                function_vals.append(mean_r)
+            else:
+                content_vals.append(mean_r)
+            word_spans.append(
+                {
+                    "text": span.text,
+                    "trailing_punct": span.trailing_punct,
+                    "is_function": span.is_function,
+                    "is_phrase_final": span.is_phrase_final,
+                    "rel_start": span.rel_start,
+                    "rel_end": span.rel_end,
+                    "mean_stretch": round(mean_r, 3),
+                }
+            )
+
+        # Phrase-boundary effective stretch combines local frame stretch near aligned breaks
+        # with any inserted interior pause expansion at that break.
+        bound_vals: list[float] = []
+        for br in aligned.breaks:
+            mask = np.abs(grid - br.rel_pos) <= 0.04
+            local_r = float(np.mean(frame_rates[mask])) if np.any(mask) else float(np.mean(frame_rates))
+            # Check if an interior pause was inserted near this break
+            for pe in pause_events:
+                p_rel = pe.src_sample / float(max(profile.n_samples, 1))
+                if abs(p_rel - br.rel_pos) <= 0.08:
+                    win_samples = max(1.0, 0.08 * profile.n_samples)
+                    local_r += pe.duration_samples / win_samples
+            bound_vals.append(local_r)
+
+        mean_content = float(np.mean(content_vals)) if content_vals else float(np.mean(frame_rates))
+        mean_func = float(np.mean(function_vals)) if function_vals else mean_content
+        mean_bound = float(np.mean(bound_vals)) if bound_vals else mean_content
+        return {
+            "mean_content_stretch": round(mean_content, 4),
+            "mean_function_stretch": round(mean_func, 4),
+            "content_function_contrast": round(mean_content - mean_func, 4),
+            "mean_boundary_stretch": round(mean_bound, 4),
+            "phrase_breaks_rel": [round(b.rel_pos, 4) for b in aligned.breaks],
+            "word_spans": word_spans,
+        }
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -7,7 +7,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from tempowright.prosody import count_syllables, plan_prosody, sample_linguistic_prominence
+from tempowright.prosody import (
+    align_plan_to_acoustics,
+    count_syllables,
+    plan_prosody,
+    sample_aligned_word_fields,
+    sample_linguistic_prominence,
+)
 
 
 def test_syllable_counter_handles_common_english_words() -> None:
@@ -52,3 +58,31 @@ def test_sample_linguistic_prominence_shape_and_bounds() -> None:
     assert np.all(curve >= 0.2)
     assert np.all(curve <= 1.0)
     assert sample_linguistic_prominence(plan, 0).shape == (0,)
+
+
+def test_acoustic_alignment_anchors_to_active_span_and_separates_content_from_function() -> None:
+    plan = plan_prosody("Although the station was crowded, we found seats near the front.", "B1")
+    # Simulate 200 frames with leading 20-frame quiet margin and trailing 20-frame quiet margin
+    rms_db = np.full(200, -50.0, dtype=np.float32)
+    rms_db[20:180] = -10.0
+    voiced = np.zeros(200, dtype=np.float32)
+    voiced[20:180] = 0.8
+
+    aligned = align_plan_to_acoustics(plan, rms_db, voiced)
+    assert len(aligned.spans) == len(plan.tokens)
+    # Word spans must stay anchored inside the active speech span [0.09, 0.91]
+    assert aligned.spans[0].rel_start >= 0.08
+    assert aligned.spans[-1].rel_end <= 0.92
+    # Monotonic non-overlapping order
+    for prev, cur in zip(aligned.spans[:-1], aligned.spans[1:]):
+        assert cur.rel_start >= prev.rel_start
+
+    prom, content_f, pre_bound = sample_aligned_word_fields(aligned, 200)
+    assert prom.shape == (200,) and content_f.shape == (200,) and pre_bound.shape == (200,)
+    # Content-word frames must have clearly higher content_factor than function-word frames
+    grid = (np.arange(200, dtype=np.float32) + 0.5) / 200.0
+    c_vals = [float(np.mean(content_f[(grid >= s.rel_start) & (grid <= s.rel_end)])) for s in aligned.spans if not s.is_function]
+    f_vals = [float(np.mean(content_f[(grid >= s.rel_start) & (grid <= s.rel_end)])) for s in aligned.spans if s.is_function]
+    assert np.mean(c_vals) > np.mean(f_vals) + 0.45
+    # Pre-boundary boost must activate before the interior comma break
+    assert float(np.max(pre_bound)) > 0.5

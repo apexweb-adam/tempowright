@@ -78,11 +78,12 @@ def transform_clip(
     """Transform a single natural clip independently to target_ratio."""
     t0 = time.perf_counter()
     if not use_rerank:
-        out, frame_rates, pauses, profile, _ = model.synthesize(
+        out, frame_rates, pauses, profile, prosody = model.synthesize(
             audio, sr, sentence, cefr_level, target_ratio=target_ratio, seed=seed
         )
         checks = check_hard_invariants(audio, out, sr, target_ratio=target_ratio)
         qual = objective_quality_proxy(audio, out, sr)
+        timing = model.summarize_timing(frame_rates, profile, prosody, pauses)
         elapsed = time.perf_counter() - t0
         return out, {
             "chosen_profile": "teacher_balanced",
@@ -95,27 +96,30 @@ def transform_clip(
             "padding_ok": checks.padding_ok,
             "quality_proxy": round(qual.composite, 4),
             "frame_rates": frame_rates,
+            "timing": timing,
             "elapsed_s": elapsed,
         }
 
     rr = reranker or TempoReranker(target_ratio=target_ratio)
     candidates: list[tuple[str, np.ndarray, np.ndarray, int]] = []
-    pause_meta: dict[str, tuple[list[float], list[float], float]] = {}
+    pause_meta: dict[str, tuple[list[float], list[float], float, dict[str, Any]]] = {}
 
     for idx, (name, p_cfg) in enumerate(model.candidate_profiles()):
-        out_c, fr_c, pauses_c, prof_c, _ = model.synthesize(
+        out_c, fr_c, pauses_c, prof_c, pros_c = model.synthesize(
             audio, sr, sentence, cefr_level, target_ratio=target_ratio, params_override=p_cfg, seed=seed + idx * 17
         )
         candidates.append((name, out_c, fr_c, len(pauses_c)))
+        timing_c = model.summarize_timing(fr_c, prof_c, pros_c, pauses_c)
         pause_meta[name] = (
             [round(p.src_sample / float(max(len(audio), 1)), 4) for p in pauses_c],
             [round(1000.0 * p.duration_samples / float(sr), 1) for p in pauses_c],
             round(prof_c.median_f0_hz, 1),
+            timing_c,
         )
 
     best = rr.select_best(audio, sr, sentence, candidates)
     elapsed = time.perf_counter() - t0
-    p_rel, p_ms, f0_hz = pause_meta[best.name]
+    p_rel, p_ms, f0_hz, timing_best = pause_meta[best.name]
     return best.audio, {
         "chosen_profile": best.name,
         "pause_count": best.pause_count,
@@ -128,6 +132,7 @@ def transform_clip(
         "quality_proxy": round(best.quality.composite, 4),
         "rerank_score": round(best.score, 4),
         "frame_rates": best.frame_rates,
+        "timing": timing_best,
         "elapsed_s": elapsed,
     }
 
@@ -376,6 +381,12 @@ def run_benchmark(
             t0 = time.perf_counter()
             pause_cnt = 0
             chosen_prof = method
+            timing_info: dict[str, Any] = {
+                "mean_content_stretch": round(float(target_ratio), 4),
+                "mean_function_stretch": round(float(target_ratio), 4),
+                "content_function_contrast": 0.0,
+                "mean_boundary_stretch": round(float(target_ratio), 4),
+            }
             if method == "uniform_phase_vocoder":
                 out = uniform_phase_vocoder(nat, sr, factor=target_ratio)
             elif method == "uniform_wsola":
@@ -386,6 +397,7 @@ def run_benchmark(
                 )
                 pause_cnt = int(info["pause_count"])
                 chosen_prof = str(info["chosen_profile"])
+                timing_info = info["timing"]
             elif method == "tempowright_reranked_acoustic_asr":
                 out, info = transform_clip(
                     nat,
@@ -400,6 +412,7 @@ def run_benchmark(
                 )
                 pause_cnt = int(info["pause_count"])
                 chosen_prof = str(info["chosen_profile"])
+                timing_info = info["timing"]
             else:
                 out, info = transform_clip(
                     nat,
@@ -414,6 +427,7 @@ def run_benchmark(
                 )
                 pause_cnt = int(info["pause_count"])
                 chosen_prof = str(info["chosen_profile"])
+                timing_info = info["timing"]
             proc_s = time.perf_counter() - t0
 
             checks = check_hard_invariants(nat, out, sr, target_ratio=target_ratio)
@@ -445,6 +459,10 @@ def run_benchmark(
                     "continuity": qual.continuity,
                     "pause_naturalness": qual.pause_naturalness,
                     "pause_count": pause_cnt,
+                    "mean_content_stretch": timing_info.get("mean_content_stretch"),
+                    "mean_function_stretch": timing_info.get("mean_function_stretch"),
+                    "content_function_contrast": timing_info.get("content_function_contrast"),
+                    "mean_boundary_stretch": timing_info.get("mean_boundary_stretch"),
                     "chosen_profile": chosen_prof,
                     "proc_s": proc_s,
                     "rtf": proc_s / max(nat_dur, 1e-6),
@@ -474,6 +492,10 @@ def run_benchmark(
             "harmonic_stability": _mean("harmonic_stability"),
             "continuity": _mean("continuity"),
             "pause_naturalness": _mean("pause_naturalness"),
+            "mean_content_stretch": _mean("mean_content_stretch"),
+            "mean_function_stretch": _mean("mean_function_stretch"),
+            "content_function_contrast": _mean("content_function_contrast"),
+            "mean_boundary_stretch": _mean("mean_boundary_stretch"),
             "mean_pauses_per_clip": round(float(np.mean([r["pause_count"] for r in rows_m])), 2),
             "cpu_rtf": round(total_proc / max(total_audio, 1e-6), 4),
         }
@@ -606,6 +628,34 @@ def _render_benchmarks_md(data: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
+            "## 2b. Non-Uniform Timing Allocation (Content Words vs Function Words vs Phrase Boundaries)",
+            "",
+            "| Method | Mean Content Word Stretch | Mean Function Word Stretch | Content - Function Contrast | Phrase Boundary Stretch | Avg Pauses/Clip |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for key in (
+        "uniform_phase_vocoder",
+        "uniform_wsola",
+        "tempowright_single",
+        "tempowright_reranked_acoustic_asr",
+        "tempowright_reranked",
+    ):
+        if key not in s:
+            continue
+        m = s[key]
+        c_st = m.get("mean_content_stretch")
+        f_st = m.get("mean_function_stretch")
+        d_st = m.get("content_function_contrast")
+        b_st = m.get("mean_boundary_stretch")
+        d_txt = f"{d_st:+.3f}x" if d_st is not None else "N/A"
+        lines.append(
+            f"| {labels[key]} | {_fmt(c_st, 3)}x | {_fmt(f_st, 3)}x | {d_txt} | {_fmt(b_st, 3)}x | {m['mean_pauses_per_clip']:.2f} |"
+        )
+
+    lines.extend(
+        [
+            "",
             "## 3. Breakdown by CEFR Difficulty Level (TempoWright + Rerank vs Uniform WSOLA)",
             "",
             "| CEFR | Clips | TempoWright WavLM SV | Uniform WSOLA WavLM SV | TempoWright WER | Uniform WSOLA WER | TempoWright Quality | Uniform WSOLA Quality | Avg Pauses |",
@@ -634,6 +684,7 @@ def _render_benchmarks_md(data: dict[str, Any]) -> str:
             "## 5. Honest Limits & Next Step on Official MDC Data",
             "",
             "- **Synthetic sample caveat**: These numbers are measured on the clearly labelled synthetic Piper sample set (`data/sample_synthetic/`), NOT the official signed-in Mozilla Data Collective dataset. Synthetic speech has cleaner room floors and slightly higher baseline WSOLA coherence than spontaneous classroom microphones.",
+            "- **Single-pass vs reranked trade-off**: Adding stronger content-vs-function contrast and interior pauses improves speaker similarity (`WavLM SV`) even in single-pass DSP mode, but can occasionally raise single-pass ASR WER on dense utterances when an automatic pause lands awkwardly. Always use the 4-candidate local reranker (`tempowright transform`, default enabled) for submissions so each clip selects the cleanest timing profile.",
             "- **UTMOS22 local scoring**: Official `score_dev.py` + `utmos22_strong_step7459_v1.pt` is provided behind the signed-in MDC data page; once official `data/raw/` and `scoring/` files are placed into the repo, re-run `tempowright fit`, `tempowright transform`, and official `scoring/score_dev.py` to log official dev `speaker_sim` and `capped_utmos_ratio` before uploading `submission.zip`.",
             "- **Human listening gate**: Because final prizes are chosen by human listeners across Naturalness, Clarity, Voice match, and Suitability for B1 learners, always audit top candidate clips privately in gitignored `demo_local/index.html` before locking the single final submission.",
         ]
@@ -762,6 +813,7 @@ def build_demo_assets(
                 "wer": round(float(wer_v), 3) if wer_v is not None else None,
             }
 
+        timing = info.get("timing") or {}
         clips_manifest.append(
             {
                 "id": short_id,
@@ -774,6 +826,14 @@ def build_demo_assets(
                 "chosen_profile": info["chosen_profile"],
                 "pause_positions_rel": info["pause_positions_rel"],
                 "pause_durations_ms": info["pause_durations_ms"],
+                "phrase_breaks_rel": timing.get("phrase_breaks_rel", []),
+                "timing_summary": {
+                    "mean_content_stretch": timing.get("mean_content_stretch", 1.7),
+                    "mean_function_stretch": timing.get("mean_function_stretch", 1.7),
+                    "content_function_contrast": timing.get("content_function_contrast", 0.0),
+                    "mean_boundary_stretch": timing.get("mean_boundary_stretch", 1.7),
+                },
+                "word_spans": timing.get("word_spans", []),
                 "stretch_curve": rate_bars,
                 "waveforms": {
                     "natural": _waveform_peaks(nat, 88),

@@ -45,6 +45,9 @@ def test_demo_bundle_is_complete_and_self_contained() -> None:
     index_html = (demo_dir / "index.html").read_text(encoding="utf-8")
     assert "TempoWright Listening Studio" in index_html
     assert 'src="manifest.js"' in index_html
+    assert "Blind A/B Ear Test" in index_html
+    assert 'aria-live="polite"' in index_html
+    assert "word-ribbon" in index_html
 
     manifest = json.loads((demo_dir / "manifest.json").read_text(encoding="utf-8"))
     manifest_js = (demo_dir / "manifest.js").read_text(encoding="utf-8")
@@ -52,6 +55,10 @@ def test_demo_bundle_is_complete_and_self_contained() -> None:
     assert len(manifest["clips"]) == 6
 
     for clip in manifest["clips"]:
+        assert len(clip.get("word_spans", [])) >= 3
+        assert "timing_summary" in clip
+        assert "mean_content_stretch" in clip["timing_summary"]
+        assert "mean_function_stretch" in clip["timing_summary"]
         for track in ("natural", "phase_vocoder", "uniform_wsola", "tempowright"):
             wav_path = demo_dir / clip["files"][track]
             assert wav_path.exists(), f"Missing demo audio: {wav_path}"

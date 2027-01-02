@@ -53,3 +53,24 @@ def test_per_clip_inference_is_strictly_independent_and_deterministic() -> None:
     assert info_a["chosen_profile"] == info_b["chosen_profile"]
     assert info_a["padding_ok"] is True
     assert info_a["length_ratio_error"] < 0.002
+
+
+def test_nonuniform_timing_lengthens_content_and_phrase_boundaries_over_function_words() -> None:
+    rows = read_metadata_tsv(SYNTH_TEST / "metadata.tsv")
+    model = TeacherTempoModel.load(REPO_ROOT / "models" / "teacher_tempo.json")
+    assert model.params.w_function_voiced < 0.65
+    assert model.params.w_content_voiced == 1.0
+
+    contrasts = []
+    boundary_stretches = []
+    for row in rows:
+        nat, sr = ensure_48k_mono(*load_mono_audio(SYNTH_TEST / row["natural_path"]))
+        fr, pauses, prof, pros = model.plan_clip(nat, sr, row["sentence"], row["cefr_level"])
+        timing = model.summarize_timing(fr, prof, pros, pauses)
+        assert len(timing["word_spans"]) == len(pros.tokens)
+        if any(w["is_function"] for w in timing["word_spans"]) and any(not w["is_function"] for w in timing["word_spans"]):
+            contrasts.append(timing["content_function_contrast"])
+        boundary_stretches.append(timing["mean_boundary_stretch"])
+
+    assert float(np.mean(contrasts)) >= 0.08
+    assert float(np.mean(boundary_stretches)) >= 1.80
