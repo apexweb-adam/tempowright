@@ -333,18 +333,18 @@ def align_plan_to_acoustics(
         r = float(np.clip(orth_rel, 0.0, 1.0))
         return float(np.interp(r, cum, frame_rels))
 
-    # Identify which token indices immediately precede a linguistic prosodic break
+    # Identify which token indices immediately precede an interior linguistic prosodic break
     break_token_indices: set[int] = set()
     for br in plan.breaks:
         best_i = min(range(len(plan.tokens)), key=lambda i: abs(plan.tokens[i].rel_end - br.rel_pos))
-        break_token_indices.add(best_i)
-    last_idx = len(plan.tokens) - 1
+        if best_i < len(plan.tokens) - 1:
+            break_token_indices.add(best_i)
 
     aligned_spans: list[AlignedWordSpan] = []
     for i, tok in enumerate(plan.tokens):
         rs = _warp(tok.rel_start)
         re_ = max(rs + 1e-4, _warp(tok.rel_end))
-        is_pf = (i in break_token_indices) or (i == last_idx)
+        is_pf = i in break_token_indices
         aligned_spans.append(
             AlignedWordSpan(
                 text=tok.text,
@@ -411,8 +411,8 @@ def sample_aligned_word_fields(
             content_f[mask] = syl_boost
 
         # Pre-boundary lengthening (Klatt 1975 / Picheny 1986): lengthen the trailing 55% of
-        # phrase-final words right before interior phrase breaks (comma/clause boundaries).
-        if span.is_phrase_final and span.rel_end < 0.90:
+        # words immediately preceding an interior phrase break (never on single-word clips).
+        if span.is_phrase_final and len(aligned.spans) > 1 and span.rel_end < 0.90:
             span_w = max(1e-4, span.rel_end - span.rel_start)
             local_u = (grid[mask] - span.rel_start) / span_w
             ramp = np.clip((local_u - 0.35) / 0.65, 0.0, 1.0)

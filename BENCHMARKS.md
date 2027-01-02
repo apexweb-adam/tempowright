@@ -8,18 +8,18 @@
 - Total dev pairs scanned: **38**
 - Clean pairs kept for fitting: **36**
 - Noisy/outlier pairs rejected: **2** (`{"extreme_slow_ratio": 2}`)
-- Model fit wall time (3-fold ensemble checkpoints on CPU): **6.24 s**
+- Model fit wall time (3-fold ensemble checkpoints on CPU): **4.68 s**
 - Natural input sanity on held-out split: ASR WER = **0.0904**, WavLM SV (natural vs slow ref) = **0.9646**
 
 ## 2. Held-Out Unseen-Speaker Results (Target Ratio = 1.700x)
 
 | Method | Mean Ratio Err vs 1.7x | Max Ratio Err | Internal Edge-Silence Check (<=12 ms added) | WavLM SV (vs Slow Ref) | WavLM SV (vs Natural) | Local ASR WER | Objective Quality Proxy | Transient Score | Avg Pauses/Clip | CPU RTF |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Uniform Phase Vocoder (1.7x) | 0.00000 | 0.00000 | 11.1% | 0.9266 | 0.9413 | 0.1321 | 0.9528 | 0.9539 | 0.00 | 0.048x |
-| Uniform WSOLA (1.7x, length-corrected) | 0.00000 | 0.00000 | 38.9% | 0.9550 | 0.9705 | 0.1431 | 0.9531 | 0.9630 | 0.00 | 0.028x |
-| TempoWright Teacher Tempo (single DSP) | 0.00000 | 0.00000 | 100.0% | 0.9576 | 0.9724 | 0.1451 | 0.9655 | 0.9599 | 1.61 | 0.250x |
-| TempoWright + Acoustic/ASR Rerank (no WavLM) | 0.00000 | 0.00000 | 100.0% | 0.9594 | 0.9700 | 0.1090 | 0.9732 | 0.9630 | 0.72 | 1.274x |
-| **TempoWright + Full Local Rerank (WavLM + ASR)** | 0.00000 | 0.00000 | 100.0% | 0.9593 | 0.9729 | 0.1043 | 0.9724 | 0.9604 | 1.11 | 2.454x |
+| Uniform Phase Vocoder (1.7x) | 0.00000 | 0.00000 | 11.1% | 0.9266 | 0.9413 | 0.1432 | 0.9528 | 0.9539 | 0.00 | 0.057x |
+| Uniform WSOLA (1.7x, length-corrected) | 0.00000 | 0.00000 | 38.9% | 0.9550 | 0.9705 | 0.1431 | 0.9531 | 0.9630 | 0.00 | 0.034x |
+| TempoWright Teacher Tempo (single DSP) | 0.00000 | 0.00000 | 100.0% | 0.9576 | 0.9724 | 0.1451 | 0.9655 | 0.9599 | 1.61 | 0.326x |
+| TempoWright + Acoustic/ASR Rerank (no WavLM) | 0.00000 | 0.00000 | 100.0% | 0.9594 | 0.9700 | 0.1090 | 0.9732 | 0.9630 | 0.72 | 1.618x |
+| **TempoWright + Full Local Rerank (WavLM + ASR)** | 0.00000 | 0.00000 | 100.0% | 0.9593 | 0.9729 | 0.1043 | 0.9724 | 0.9604 | 1.11 | 3.201x |
 
 ## 2b. Non-Uniform Timing Allocation (Content Words vs Function Words vs Phrase Boundaries)
 
@@ -27,9 +27,9 @@
 |---|---:|---:|---:|---:|---:|
 | Uniform Phase Vocoder (1.7x) | 1.700x | 1.700x | +0.000x | 1.700x | 0.00 |
 | Uniform WSOLA (1.7x, length-corrected) | 1.700x | 1.700x | +0.000x | 1.700x | 0.00 |
-| TempoWright Teacher Tempo (single DSP) | 1.644x | 1.516x | +0.127x | 2.074x | 1.61 |
-| TempoWright + Acoustic/ASR Rerank (no WavLM) | 1.662x | 1.527x | +0.136x | 1.892x | 0.72 |
-| **TempoWright + Full Local Rerank (WavLM + ASR)** | 1.654x | 1.520x | +0.134x | 1.967x | 1.11 |
+| TempoWright Teacher Tempo (single DSP) | 1.644x | 1.516x | +0.127x | 2.142x | 1.61 |
+| TempoWright + Acoustic/ASR Rerank (no WavLM) | 1.662x | 1.527x | +0.136x | 1.928x | 0.72 |
+| **TempoWright + Full Local Rerank (WavLM + ASR)** | 1.654x | 1.520x | +0.134x | 2.003x | 1.11 |
 
 ## 3. Breakdown by CEFR Difficulty Level (TempoWright + Rerank vs Uniform WSOLA)
 

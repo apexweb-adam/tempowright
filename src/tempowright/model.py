@@ -185,8 +185,8 @@ class TeacherTempoModel:
         target_pause_shares: list[float] = []
         pair_ratios: list[float] = []
         pair_noise_dbs: list[float] = []
-        voiced_ratios: list[float] = []
-        unvoiced_ratios: list[float] = []
+        voiced_ratios: list[float | None] = []
+        unvoiced_ratios: list[float | None] = []
 
         for row in clean_rows:
             nat, sr_n = load_mono_audio(dev_dir / row["natural_path"])
@@ -208,7 +208,7 @@ class TeacherTempoModel:
             delta_pause = max(0.0, pause_s - pause_n)
             emp_share = float(np.clip(delta_pause / added_time, 0.03, 0.24))
 
-            # Voiced vs unvoiced duration expansion ratio
+            # Voiced vs unvoiced duration expansion ratio (indexed 1-to-1 with clean_rows for fold/tier subsets)
             v_n = float(np.mean(prof_n.voiced_prob)) * dur_n
             v_s = float(np.mean(prof_s.voiced_prob)) * dur_s
             u_n = float(np.mean(prof_n.fricative_prob + prof_n.transient_prob)) * dur_n
@@ -216,6 +216,9 @@ class TeacherTempoModel:
             if v_n > 0.15 and u_n > 0.05:
                 voiced_ratios.append(float(np.clip(v_s / v_n, 1.05, 2.4)))
                 unvoiced_ratios.append(float(np.clip(u_s / u_n, 0.85, 1.8)))
+            else:
+                voiced_ratios.append(None)
+                unvoiced_ratios.append(None)
 
             norm_words = min(1.0, max(0.0, (len(plan.tokens) - 4.0) / 10.0))
             has_punct = min(1.0, float(plan.punctuation_count))
@@ -243,8 +246,10 @@ class TeacherTempoModel:
 
             res = minimize(loss, prior.copy(), method="L-BFGS-B", bounds=bounds)
             w = res.x if res.success else prior
-            med_v = float(np.median(voiced_ratios)) if voiced_ratios else 1.55
-            med_u = float(np.median(unvoiced_ratios)) if unvoiced_ratios else 1.25
+            sub_v = [voiced_ratios[int(i)] for i in idxs if voiced_ratios[int(i)] is not None]
+            sub_u = [unvoiced_ratios[int(i)] for i in idxs if unvoiced_ratios[int(i)] is not None]
+            med_v = float(np.median(sub_v)) if sub_v else 1.55
+            med_u = float(np.median(sub_u)) if sub_u else 1.25
             uv_rel = float(np.clip(0.54 + 0.30 * ((med_u - 1.0) / max(med_v - 1.0, 0.25)), 0.60, 0.74))
             # Keep closed-class function words clearly shorter than stressed content words
             func_w = float(np.clip(0.46 + 0.14 * uv_rel, 0.48, 0.60))
@@ -306,11 +311,13 @@ class TeacherTempoModel:
             min_single_pause_s=0.040,
         )
 
+        valid_v = [v for v in voiced_ratios if v is not None]
+        valid_u = [u for u in unvoiced_ratios if u is not None]
         fit_stats = {
             "clean_pairs": float(len(clean_rows)),
             "empirical_pause_share_median": round(float(np.median(y)), 4),
-            "empirical_voiced_expansion_median": round(float(np.median(voiced_ratios)) if voiced_ratios else 1.55, 4),
-            "empirical_unvoiced_expansion_median": round(float(np.median(unvoiced_ratios)) if unvoiced_ratios else 1.15, 4),
+            "empirical_voiced_expansion_median": round(float(np.median(valid_v)) if valid_v else 1.55, 4),
+            "empirical_unvoiced_expansion_median": round(float(np.median(valid_u)) if valid_u else 1.15, 4),
             "ensemble_checkpoints": float(len(checkpoints)),
         }
         return cls(
@@ -556,7 +563,7 @@ class TeacherTempoModel:
         prosody: ProsodyPlan,
         pause_events: list[PauseEvent],
     ) -> dict[str, Any]:
-        """Compute measurable content-word, function-word, and phrase-boundary stretch statistics."""
+        """Compute measurable content-word, function-word, phrase-boundary, and output-time mapping stats."""
         aligned = align_plan_to_acoustics(prosody, profile.rms_db, profile.voiced_prob)
         n_f = len(frame_rates)
         if n_f == 0:
@@ -566,8 +573,27 @@ class TeacherTempoModel:
                 "content_function_contrast": 0.0,
                 "mean_boundary_stretch": 1.7,
                 "phrase_breaks_rel": [],
+                "out_to_in_map": [round(i / 63.0, 4) for i in range(64)],
                 "word_spans": [],
             }
+
+        # Build monotonic input -> output relative timeline incorporating non-uniform frame_rates + pauses
+        # so the Listening Studio playhead and active word highlight track synthesized TempoWright audio accurately.
+        rates_f = np.maximum(np.asarray(frame_rates, dtype=np.float64), 0.5)
+        frame_out_dur = rates_f * float(max(profile.hop_samples, 1))
+        for pe in pause_events:
+            f_idx = int(np.clip(round(pe.src_sample / float(max(profile.hop_samples, 1))), 0, n_f - 1))
+            frame_out_dur[f_idx] += float(max(0, pe.duration_samples))
+        cum_out = np.concatenate(([0.0], np.cumsum(frame_out_dur)))
+        total_out = max(float(cum_out[-1]), 1e-9)
+        cum_out_rel = cum_out / total_out
+        in_edges = np.linspace(0.0, 1.0, n_f + 1, dtype=np.float64)
+
+        def _in_to_out(in_rel: float) -> float:
+            return round(float(np.interp(np.clip(in_rel, 0.0, 1.0), in_edges, cum_out_rel)), 4)
+
+        out_grid = np.linspace(0.0, 1.0, 64, dtype=np.float64)
+        out_to_in_map = [round(float(v), 4) for v in np.interp(out_grid, cum_out_rel, in_edges)]
 
         grid = (np.arange(n_f, dtype=np.float32) + 0.5) / float(n_f)
         content_vals: list[float] = []
@@ -593,22 +619,29 @@ class TeacherTempoModel:
                     "is_phrase_final": span.is_phrase_final,
                     "rel_start": span.rel_start,
                     "rel_end": span.rel_end,
+                    "out_rel_start": _in_to_out(span.rel_start),
+                    "out_rel_end": _in_to_out(span.rel_end),
                     "mean_stretch": round(mean_r, 3),
                 }
             )
 
-        # Phrase-boundary effective stretch combines local frame stretch near aligned breaks
-        # with any inserted interior pause expansion at that break.
-        bound_vals: list[float] = []
-        for br in aligned.breaks:
-            mask = np.abs(grid - br.rel_pos) <= 0.04
-            local_r = float(np.mean(frame_rates[mask])) if np.any(mask) else float(np.mean(frame_rates))
-            # Check if an interior pause was inserted near this break
+        # Match each pause event 1-to-1 to its nearest aligned break within ±0.14 (exact parity with plan_clip)
+        pause_bonus_by_break: dict[int, float] = {}
+        win_samples = max(1.0, 0.08 * profile.n_samples)
+        if aligned.breaks:
             for pe in pause_events:
                 p_rel = pe.src_sample / float(max(profile.n_samples, 1))
-                if abs(p_rel - br.rel_pos) <= 0.08:
-                    win_samples = max(1.0, 0.08 * profile.n_samples)
-                    local_r += pe.duration_samples / win_samples
+                best_bi = min(range(len(aligned.breaks)), key=lambda bi: abs(aligned.breaks[bi].rel_pos - p_rel))
+                if abs(aligned.breaks[best_bi].rel_pos - p_rel) <= 0.14:
+                    pause_bonus_by_break[best_bi] = pause_bonus_by_break.get(best_bi, 0.0) + (
+                        pe.duration_samples / win_samples
+                    )
+
+        bound_vals: list[float] = []
+        for bi, br in enumerate(aligned.breaks):
+            mask = np.abs(grid - br.rel_pos) <= 0.04
+            local_r = float(np.mean(frame_rates[mask])) if np.any(mask) else float(np.mean(frame_rates))
+            local_r += pause_bonus_by_break.get(bi, 0.0)
             bound_vals.append(local_r)
 
         mean_content = float(np.mean(content_vals)) if content_vals else float(np.mean(frame_rates))
@@ -620,6 +653,7 @@ class TeacherTempoModel:
             "content_function_contrast": round(mean_content - mean_func, 4),
             "mean_boundary_stretch": round(mean_bound, 4),
             "phrase_breaks_rel": [round(b.rel_pos, 4) for b in aligned.breaks],
+            "out_to_in_map": out_to_in_map,
             "word_spans": word_spans,
         }
 

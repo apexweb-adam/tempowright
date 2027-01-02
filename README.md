@@ -54,11 +54,11 @@ Full methodology, CEFR breakdown, and raw results: **[`BENCHMARKS.md`](BENCHMARK
 
 | Method | Ratio Err vs 1.7x | Internal Edge-Silence Check (<=12 ms added) | WavLM SV (vs Slow Ref) | WavLM SV (vs Natural) | Local ASR WER | Objective Quality Proxy | Content − Function Contrast | Phrase Boundary Stretch |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Uniform Phase Vocoder (1.7x) | 0.00000 | 11.1% | 0.9266 | 0.9413 | 0.1321 | 0.9528 | +0.000x | 1.700x |
+| Uniform Phase Vocoder (1.7x) | 0.00000 | 11.1% | 0.9266 | 0.9413 | 0.1432 | 0.9528 | +0.000x | 1.700x |
 | Uniform WSOLA (1.7x, length-corrected) | 0.00000 | 38.9% | 0.9550 | 0.9705 | 0.1431 | 0.9531 | +0.000x | 1.700x |
-| TempoWright Teacher Tempo (single DSP) | 0.00000 | **100.0%** | 0.9576 | 0.9724 | 0.1451 | 0.9655 | +0.127x | **2.074x** |
-| TempoWright + Acoustic/ASR Rerank (no WavLM) | 0.00000 | **100.0%** | **0.9594** | 0.9700 | 0.1090 | **0.9732** | **+0.136x** | 1.892x |
-| **TempoWright + Full Local Rerank (WavLM + ASR)** | **0.00000** | **100.0%** | **0.9593** | **0.9729** | **0.1043** | **0.9724** | **+0.134x** | **1.967x** |
+| TempoWright Teacher Tempo (single DSP) | 0.00000 | **100.0%** | 0.9576 | 0.9724 | 0.1451 | 0.9655 | +0.127x | **2.142x** |
+| TempoWright + Acoustic/ASR Rerank (no WavLM) | 0.00000 | **100.0%** | **0.9594** | 0.9700 | 0.1090 | **0.9732** | **+0.136x** | 1.928x |
+| **TempoWright + Full Local Rerank (WavLM + ASR)** | **0.00000** | **100.0%** | **0.9593** | **0.9729** | **0.1043** | **0.9724** | **+0.134x** | **2.003x** |
 
 *Note: Single-pass DSP raises WavLM speaker similarity and timing contrast but can occasionally increase ASR WER without per-clip reranking; full local reranking reduces WER to `0.1043` (-3.88 pp vs Uniform WSOLA) while beating baselines across WavLM SV and quality proxy. Our internal edge-silence guard (`<=12 ms` relative edge silence / `<=8 ms` digital zeros) is stricter than the official leaderboard padding check; in the public DrivenData reference benchmark, length-corrected uniform WSOLA passed the official leaderboard check (`0.9088` speaker_sim).*
 

@@ -21,11 +21,77 @@ window.TEMPOWRIGHT_MANIFEST = {
       "phrase_breaks_rel": [
         0.4406
       ],
+      "out_to_in_map": [
+        0.0,
+        0.0265,
+        0.044,
+        0.0609,
+        0.078,
+        0.0926,
+        0.107,
+        0.1216,
+        0.1379,
+        0.1554,
+        0.1733,
+        0.1881,
+        0.2029,
+        0.216,
+        0.2313,
+        0.2476,
+        0.2652,
+        0.2829,
+        0.3,
+        0.3158,
+        0.3277,
+        0.33,
+        0.3323,
+        0.3402,
+        0.3525,
+        0.3679,
+        0.3835,
+        0.399,
+        0.4138,
+        0.4282,
+        0.443,
+        0.4588,
+        0.4719,
+        0.4844,
+        0.5007,
+        0.5173,
+        0.5332,
+        0.5493,
+        0.5656,
+        0.582,
+        0.5995,
+        0.6189,
+        0.6356,
+        0.6476,
+        0.6598,
+        0.6758,
+        0.6937,
+        0.7123,
+        0.7299,
+        0.7477,
+        0.7652,
+        0.7824,
+        0.7994,
+        0.8163,
+        0.833,
+        0.8499,
+        0.867,
+        0.8848,
+        0.9027,
+        0.9203,
+        0.9375,
+        0.9549,
+        0.9735,
+        1.0
+      ],
       "timing_summary": {
         "mean_content_stretch": 1.6718,
         "mean_function_stretch": 1.6057,
         "content_function_contrast": 0.0661,
-        "mean_boundary_stretch": 1.8616
+        "mean_boundary_stretch": 2.5166
       },
       "word_spans": [
         {
@@ -35,6 +101,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0,
           "rel_end": 0.0959,
+          "out_rel_start": 0.0,
+          "out_rel_end": 0.083,
           "mean_stretch": 1.445
         },
         {
@@ -44,6 +112,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0959,
           "rel_end": 0.1845,
+          "out_rel_start": 0.083,
+          "out_rel_end": 0.1706,
           "mean_stretch": 1.655
         },
         {
@@ -53,6 +123,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1845,
           "rel_end": 0.2798,
+          "out_rel_start": 0.1706,
+          "out_rel_end": 0.267,
           "mean_stretch": 1.681
         },
         {
@@ -62,6 +134,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.2798,
           "rel_end": 0.4406,
+          "out_rel_start": 0.267,
+          "out_rel_end": 0.4737,
           "mean_stretch": 1.828
         },
         {
@@ -71,6 +145,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.4406,
           "rel_end": 0.5946,
+          "out_rel_start": 0.4737,
+          "out_rel_end": 0.6307,
           "mean_stretch": 1.705
         },
         {
@@ -80,15 +156,19 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.5946,
           "rel_end": 0.7046,
+          "out_rel_start": 0.6307,
+          "out_rel_end": 0.7393,
           "mean_stretch": 1.642
         },
         {
           "text": "London",
           "trailing_punct": ".",
           "is_function": false,
-          "is_phrase_final": true,
+          "is_phrase_final": false,
           "rel_start": 0.7046,
           "rel_end": 0.9944,
+          "out_rel_start": 0.7393,
+          "out_rel_end": 0.9966,
           "mean_stretch": 1.483
         }
       ],
@@ -477,6 +557,72 @@ window.TEMPOWRIGHT_MANIFEST = {
       "phrase_breaks_rel": [
         0.5697
       ],
+      "out_to_in_map": [
+        0.0,
+        0.024,
+        0.0418,
+        0.0551,
+        0.0672,
+        0.0835,
+        0.099,
+        0.1141,
+        0.1288,
+        0.143,
+        0.157,
+        0.1733,
+        0.1911,
+        0.21,
+        0.2254,
+        0.2372,
+        0.2502,
+        0.268,
+        0.2835,
+        0.2977,
+        0.3122,
+        0.3285,
+        0.3445,
+        0.361,
+        0.3777,
+        0.3937,
+        0.41,
+        0.4242,
+        0.4372,
+        0.4518,
+        0.4641,
+        0.4779,
+        0.4913,
+        0.506,
+        0.5225,
+        0.5383,
+        0.5539,
+        0.5682,
+        0.5828,
+        0.5978,
+        0.6128,
+        0.6287,
+        0.6447,
+        0.6612,
+        0.6774,
+        0.6893,
+        0.7025,
+        0.7188,
+        0.7347,
+        0.7519,
+        0.7714,
+        0.7914,
+        0.8094,
+        0.8236,
+        0.8381,
+        0.8547,
+        0.871,
+        0.8875,
+        0.9044,
+        0.9222,
+        0.9401,
+        0.9568,
+        0.9746,
+        1.0
+      ],
       "timing_summary": {
         "mean_content_stretch": 1.6983,
         "mean_function_stretch": 1.5444,
@@ -491,6 +637,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0,
           "rel_end": 0.0761,
+          "out_rel_start": 0.0,
+          "out_rel_end": 0.0722,
           "mean_stretch": 1.569
         },
         {
@@ -500,6 +648,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0761,
           "rel_end": 0.1565,
+          "out_rel_start": 0.0722,
+          "out_rel_end": 0.1582,
           "mean_stretch": 1.773
         },
         {
@@ -509,6 +659,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1565,
           "rel_end": 0.2104,
+          "out_rel_start": 0.1582,
+          "out_rel_end": 0.2067,
           "mean_stretch": 1.478
         },
         {
@@ -518,6 +670,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.2104,
           "rel_end": 0.2896,
+          "out_rel_start": 0.2067,
+          "out_rel_end": 0.2924,
           "mean_stretch": 1.794
         },
         {
@@ -527,6 +681,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.2896,
           "rel_end": 0.3778,
+          "out_rel_start": 0.2924,
+          "out_rel_end": 0.3811,
           "mean_stretch": 1.666
         },
         {
@@ -536,6 +692,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.3778,
           "rel_end": 0.5697,
+          "out_rel_start": 0.3811,
+          "out_rel_end": 0.5889,
           "mean_stretch": 1.791
         },
         {
@@ -545,6 +703,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.5697,
           "rel_end": 0.7448,
+          "out_rel_start": 0.5889,
+          "out_rel_end": 0.7716,
           "mean_stretch": 1.724
         },
         {
@@ -554,15 +714,19 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.7448,
           "rel_end": 0.8008,
+          "out_rel_start": 0.7716,
+          "out_rel_end": 0.8171,
           "mean_stretch": 1.337
         },
         {
           "text": "Sunday",
           "trailing_punct": "?",
           "is_function": false,
-          "is_phrase_final": true,
+          "is_phrase_final": false,
           "rel_start": 0.8008,
           "rel_end": 0.9923,
+          "out_rel_start": 0.8171,
+          "out_rel_end": 0.9953,
           "mean_stretch": 1.539
         }
       ],
@@ -951,6 +1115,72 @@ window.TEMPOWRIGHT_MANIFEST = {
       "phrase_breaks_rel": [
         0.2735
       ],
+      "out_to_in_map": [
+        0.0,
+        0.0245,
+        0.0405,
+        0.0568,
+        0.0725,
+        0.0869,
+        0.1014,
+        0.1159,
+        0.1308,
+        0.1461,
+        0.1591,
+        0.1721,
+        0.186,
+        0.1977,
+        0.2093,
+        0.2241,
+        0.2404,
+        0.2554,
+        0.2688,
+        0.2824,
+        0.2946,
+        0.3062,
+        0.3208,
+        0.3374,
+        0.3546,
+        0.3724,
+        0.3912,
+        0.4102,
+        0.4285,
+        0.4466,
+        0.4656,
+        0.4847,
+        0.5018,
+        0.5185,
+        0.5347,
+        0.5495,
+        0.563,
+        0.5753,
+        0.5869,
+        0.5995,
+        0.6146,
+        0.6305,
+        0.6483,
+        0.667,
+        0.6861,
+        0.705,
+        0.7223,
+        0.7402,
+        0.7585,
+        0.7748,
+        0.7913,
+        0.8068,
+        0.823,
+        0.8399,
+        0.8556,
+        0.8704,
+        0.8845,
+        0.8989,
+        0.914,
+        0.9301,
+        0.9429,
+        0.9588,
+        0.9753,
+        1.0
+      ],
       "timing_summary": {
         "mean_content_stretch": 1.7436,
         "mean_function_stretch": 1.5312,
@@ -965,6 +1195,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0044,
           "rel_end": 0.0703,
+          "out_rel_start": 0.0027,
+          "out_rel_end": 0.0612,
           "mean_stretch": 1.442
         },
         {
@@ -974,6 +1206,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0703,
           "rel_end": 0.1799,
+          "out_rel_start": 0.0612,
+          "out_rel_end": 0.1833,
           "mean_stretch": 1.812
         },
         {
@@ -983,6 +1217,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.1799,
           "rel_end": 0.2735,
+          "out_rel_start": 0.1833,
+          "out_rel_end": 0.2913,
           "mean_stretch": 1.875
         },
         {
@@ -992,6 +1228,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.2735,
           "rel_end": 0.3561,
+          "out_rel_start": 0.2913,
+          "out_rel_end": 0.3823,
           "mean_stretch": 1.789
         },
         {
@@ -1001,6 +1239,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.3561,
           "rel_end": 0.423,
+          "out_rel_start": 0.3823,
+          "out_rel_end": 0.4395,
           "mean_stretch": 1.39
         },
         {
@@ -1010,6 +1250,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.423,
           "rel_end": 0.4913,
+          "out_rel_start": 0.4395,
+          "out_rel_end": 0.4978,
           "mean_stretch": 1.389
         },
         {
@@ -1019,6 +1261,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.4913,
           "rel_end": 0.6272,
+          "out_rel_start": 0.4978,
+          "out_rel_end": 0.6477,
           "mean_stretch": 1.803
         },
         {
@@ -1028,6 +1272,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.6272,
           "rel_end": 0.6963,
+          "out_rel_start": 0.6477,
+          "out_rel_end": 0.7069,
           "mean_stretch": 1.394
         },
         {
@@ -1037,15 +1283,19 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.6963,
           "rel_end": 0.7621,
+          "out_rel_start": 0.7069,
+          "out_rel_end": 0.7652,
           "mean_stretch": 1.44
         },
         {
           "text": "harbor",
           "trailing_punct": ".",
           "is_function": false,
-          "is_phrase_final": true,
+          "is_phrase_final": false,
           "rel_start": 0.7621,
           "rel_end": 0.9956,
+          "out_rel_start": 0.7652,
+          "out_rel_end": 0.9973,
           "mean_stretch": 1.616
         }
       ],
@@ -1434,6 +1684,72 @@ window.TEMPOWRIGHT_MANIFEST = {
       "phrase_breaks_rel": [
         0.6537
       ],
+      "out_to_in_map": [
+        0.0,
+        0.0229,
+        0.0394,
+        0.0569,
+        0.074,
+        0.0908,
+        0.1044,
+        0.1166,
+        0.1314,
+        0.148,
+        0.1663,
+        0.1844,
+        0.1998,
+        0.2147,
+        0.2315,
+        0.2495,
+        0.2664,
+        0.2829,
+        0.297,
+        0.3088,
+        0.3243,
+        0.3407,
+        0.355,
+        0.3702,
+        0.3859,
+        0.4025,
+        0.4186,
+        0.4368,
+        0.4545,
+        0.4722,
+        0.4892,
+        0.5044,
+        0.5167,
+        0.5314,
+        0.5472,
+        0.5632,
+        0.5793,
+        0.5962,
+        0.6106,
+        0.6272,
+        0.6412,
+        0.653,
+        0.6688,
+        0.6805,
+        0.6922,
+        0.7059,
+        0.724,
+        0.7426,
+        0.7612,
+        0.7797,
+        0.7931,
+        0.808,
+        0.8241,
+        0.8407,
+        0.8581,
+        0.8758,
+        0.8925,
+        0.9094,
+        0.9269,
+        0.9405,
+        0.9522,
+        0.964,
+        0.9765,
+        1.0
+      ],
       "timing_summary": {
         "mean_content_stretch": 1.7056,
         "mean_function_stretch": 1.4977,
@@ -1448,6 +1764,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0058,
           "rel_end": 0.0428,
+          "out_rel_start": 0.0035,
+          "out_rel_end": 0.0348,
           "mean_stretch": 1.39
         },
         {
@@ -1457,6 +1775,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0428,
           "rel_end": 0.0725,
+          "out_rel_start": 0.0348,
+          "out_rel_end": 0.062,
           "mean_stretch": 1.503
         },
         {
@@ -1466,6 +1786,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0725,
           "rel_end": 0.1427,
+          "out_rel_start": 0.062,
+          "out_rel_end": 0.138,
           "mean_stretch": 1.781
         },
         {
@@ -1475,6 +1797,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1427,
           "rel_end": 0.1753,
+          "out_rel_start": 0.138,
+          "out_rel_end": 0.1662,
           "mean_stretch": 1.421
         },
         {
@@ -1484,6 +1808,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1753,
           "rel_end": 0.4224,
+          "out_rel_start": 0.1662,
+          "out_rel_end": 0.4162,
           "mean_stretch": 1.663
         },
         {
@@ -1493,6 +1819,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.4224,
           "rel_end": 0.4627,
+          "out_rel_start": 0.4162,
+          "out_rel_end": 0.4518,
           "mean_stretch": 1.448
         },
         {
@@ -1502,6 +1830,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.4627,
           "rel_end": 0.6537,
+          "out_rel_start": 0.4518,
+          "out_rel_end": 0.6515,
           "mean_stretch": 1.716
         },
         {
@@ -1511,6 +1841,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.6537,
           "rel_end": 0.7484,
+          "out_rel_start": 0.6515,
+          "out_rel_end": 0.751,
           "mean_stretch": 1.724
         },
         {
@@ -1520,6 +1852,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.7484,
           "rel_end": 0.7891,
+          "out_rel_start": 0.751,
+          "out_rel_end": 0.7882,
           "mean_stretch": 1.5
         },
         {
@@ -1529,15 +1863,19 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.7891,
           "rel_end": 0.8988,
+          "out_rel_start": 0.7882,
+          "out_rel_end": 0.8948,
           "mean_stretch": 1.596
         },
         {
           "text": "launch",
           "trailing_punct": ".",
           "is_function": false,
-          "is_phrase_final": true,
+          "is_phrase_final": false,
           "rel_start": 0.8988,
           "rel_end": 0.9913,
+          "out_rel_start": 0.8948,
+          "out_rel_end": 0.9947,
           "mean_stretch": 1.773
         }
       ],
@@ -1933,6 +2271,72 @@ window.TEMPOWRIGHT_MANIFEST = {
         0.14,
         0.8314
       ],
+      "out_to_in_map": [
+        0.0,
+        0.022,
+        0.0406,
+        0.0569,
+        0.074,
+        0.0904,
+        0.1069,
+        0.1241,
+        0.1429,
+        0.1499,
+        0.1555,
+        0.1727,
+        0.1927,
+        0.2102,
+        0.2262,
+        0.2386,
+        0.2525,
+        0.2707,
+        0.2889,
+        0.3067,
+        0.3206,
+        0.337,
+        0.3551,
+        0.3716,
+        0.3902,
+        0.4033,
+        0.4167,
+        0.4352,
+        0.4535,
+        0.4692,
+        0.4848,
+        0.5031,
+        0.522,
+        0.5347,
+        0.5528,
+        0.5722,
+        0.5905,
+        0.6065,
+        0.6248,
+        0.6434,
+        0.6581,
+        0.6725,
+        0.6867,
+        0.7049,
+        0.723,
+        0.7351,
+        0.7476,
+        0.766,
+        0.7838,
+        0.7991,
+        0.8128,
+        0.8286,
+        0.8403,
+        0.8422,
+        0.8572,
+        0.8752,
+        0.8886,
+        0.9035,
+        0.9161,
+        0.9335,
+        0.9516,
+        0.9676,
+        0.9801,
+        1.0
+      ],
       "timing_summary": {
         "mean_content_stretch": 1.6441,
         "mean_function_stretch": 1.4413,
@@ -1947,6 +2351,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0022,
           "rel_end": 0.0369,
+          "out_rel_start": 0.0013,
+          "out_rel_end": 0.0284,
           "mean_stretch": 1.307
         },
         {
@@ -1956,6 +2362,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.0369,
           "rel_end": 0.1176,
+          "out_rel_start": 0.0284,
+          "out_rel_end": 0.1052,
           "mean_stretch": 1.592
         },
         {
@@ -1965,6 +2373,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1176,
           "rel_end": 0.1733,
+          "out_rel_start": 0.1052,
+          "out_rel_end": 0.1751,
           "mean_stretch": 1.617
         },
         {
@@ -1974,6 +2384,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1733,
           "rel_end": 0.2054,
+          "out_rel_start": 0.1751,
+          "out_rel_end": 0.2018,
           "mean_stretch": 1.385
         },
         {
@@ -1983,6 +2395,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.2054,
           "rel_end": 0.3699,
+          "out_rel_start": 0.2018,
+          "out_rel_end": 0.3636,
           "mean_stretch": 1.644
         },
         {
@@ -1992,6 +2406,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.3699,
           "rel_end": 0.5383,
+          "out_rel_start": 0.3636,
+          "out_rel_end": 0.5278,
           "mean_stretch": 1.628
         },
         {
@@ -2001,6 +2417,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.5383,
           "rel_end": 0.5668,
+          "out_rel_start": 0.5278,
+          "out_rel_end": 0.5508,
           "mean_stretch": 1.35
         },
         {
@@ -2010,6 +2428,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.5668,
           "rel_end": 0.7149,
+          "out_rel_start": 0.5508,
+          "out_rel_end": 0.6913,
           "mean_stretch": 1.584
         },
         {
@@ -2019,6 +2439,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.7149,
           "rel_end": 0.8314,
+          "out_rel_start": 0.6913,
+          "out_rel_end": 0.8124,
           "mean_stretch": 1.738
         },
         {
@@ -2028,15 +2450,19 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.8314,
           "rel_end": 0.8704,
+          "out_rel_start": 0.8124,
+          "out_rel_end": 0.8687,
           "mean_stretch": 1.723
         },
         {
           "text": "textiles",
           "trailing_punct": ".",
           "is_function": false,
-          "is_phrase_final": true,
+          "is_phrase_final": false,
           "rel_start": 0.8704,
           "rel_end": 0.9978,
+          "out_rel_start": 0.8687,
+          "out_rel_end": 0.9987,
           "mean_stretch": 1.706
         }
       ],
@@ -2426,6 +2852,72 @@ window.TEMPOWRIGHT_MANIFEST = {
         0.1799,
         0.4411
       ],
+      "out_to_in_map": [
+        0.0,
+        0.0216,
+        0.0385,
+        0.0548,
+        0.071,
+        0.086,
+        0.0988,
+        0.1145,
+        0.1284,
+        0.1438,
+        0.1602,
+        0.1761,
+        0.1916,
+        0.2039,
+        0.2204,
+        0.2373,
+        0.2512,
+        0.263,
+        0.2768,
+        0.2945,
+        0.3124,
+        0.3304,
+        0.3504,
+        0.3672,
+        0.384,
+        0.3996,
+        0.4118,
+        0.425,
+        0.4417,
+        0.4585,
+        0.4742,
+        0.49,
+        0.5074,
+        0.5256,
+        0.5443,
+        0.5604,
+        0.5721,
+        0.5878,
+        0.6041,
+        0.6195,
+        0.6312,
+        0.6444,
+        0.6623,
+        0.6798,
+        0.6977,
+        0.7154,
+        0.7286,
+        0.742,
+        0.7587,
+        0.7747,
+        0.7891,
+        0.8021,
+        0.8159,
+        0.8281,
+        0.8436,
+        0.861,
+        0.8791,
+        0.8929,
+        0.9107,
+        0.9297,
+        0.9477,
+        0.9645,
+        0.9782,
+        1.0
+      ],
       "timing_summary": {
         "mean_content_stretch": 1.6281,
         "mean_function_stretch": 1.2719,
@@ -2440,6 +2932,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.0,
           "rel_end": 0.0252,
+          "out_rel_start": 0.0,
+          "out_rel_end": 0.0191,
           "mean_stretch": 1.235
         },
         {
@@ -2449,6 +2943,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.0252,
           "rel_end": 0.1799,
+          "out_rel_start": 0.0191,
+          "out_rel_end": 0.1783,
           "mean_stretch": 1.68
         },
         {
@@ -2458,6 +2954,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.1799,
           "rel_end": 0.2797,
+          "out_rel_start": 0.1783,
+          "out_rel_end": 0.2883,
           "mean_stretch": 1.8
         },
         {
@@ -2467,6 +2965,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.2797,
           "rel_end": 0.324,
+          "out_rel_start": 0.2883,
+          "out_rel_end": 0.3279,
           "mean_stretch": 1.461
         },
         {
@@ -2476,6 +2976,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.324,
           "rel_end": 0.3498,
+          "out_rel_start": 0.3279,
+          "out_rel_end": 0.3487,
           "mean_stretch": 1.309
         },
         {
@@ -2485,6 +2987,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": true,
           "rel_start": 0.3498,
           "rel_end": 0.4411,
+          "out_rel_start": 0.3487,
+          "out_rel_end": 0.4439,
           "mean_stretch": 1.704
         },
         {
@@ -2494,6 +2998,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.4411,
           "rel_end": 0.4791,
+          "out_rel_start": 0.4439,
+          "out_rel_end": 0.4811,
           "mean_stretch": 1.594
         },
         {
@@ -2503,6 +3009,8 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.4791,
           "rel_end": 0.6599,
+          "out_rel_start": 0.4811,
+          "out_rel_end": 0.6646,
           "mean_stretch": 1.657
         },
         {
@@ -2512,15 +3020,19 @@ window.TEMPOWRIGHT_MANIFEST = {
           "is_phrase_final": false,
           "rel_start": 0.6599,
           "rel_end": 0.8975,
+          "out_rel_start": 0.6646,
+          "out_rel_end": 0.9095,
           "mean_stretch": 1.679
         },
         {
           "text": "motive",
           "trailing_punct": ".",
           "is_function": false,
-          "is_phrase_final": true,
+          "is_phrase_final": false,
           "rel_start": 0.8975,
           "rel_end": 0.9977,
+          "out_rel_start": 0.9095,
+          "out_rel_end": 0.9986,
           "mean_stretch": 1.451
         }
       ],

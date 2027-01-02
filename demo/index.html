@@ -1,3 +1,8 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1175,19 +1180,45 @@
         return Math.random() < 0.5;
       }
 
+      function fnv1aHex(str) {
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b1;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 ^= ch;
+          h1 = Math.imul(h1, 0x01000193) >>> 0;
+          h2 ^= (ch + i);
+          h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+        }
+        return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+      }
+
       function storageKey() {
-        const ids = (manifest && manifest.clips ? manifest.clips.map(c => c.clip_id).join(",") : "default");
-        return "tempowright_blind_v1::" + blindPairSelect.value + "::" + ids.slice(0, 80);
+        const ids = (manifest && manifest.clips ? manifest.clips.map(c => c.clip_id).join("|") : "default");
+        return "tempowright_blind_v2::" + blindPairSelect.value + "::" + fnv1aHex(ids);
+      }
+
+      function ensureBlindAssignments(state) {
+        const [m1, m2] = blindPairSelect.value.split("__");
+        if (!state.assignments || typeof state.assignments !== "object") state.assignments = {};
+        if (!state.votes || typeof state.votes !== "object") state.votes = {};
+        let changed = false;
+        (manifest.clips || []).forEach((c) => {
+          const existing = state.assignments[c.clip_id];
+          const valid = existing && ((existing.A === m1 && existing.B === m2) || (existing.A === m2 && existing.B === m1));
+          if (!valid) {
+            const flip = randomBit();
+            state.assignments[c.clip_id] = flip ? { A: m1, B: m2 } : { A: m2, B: m1 };
+            changed = true;
+          }
+        });
+        return changed;
       }
 
       function freshBlindState() {
-        const [m1, m2] = blindPairSelect.value.split("__");
-        const assignments = {};
-        (manifest.clips || []).forEach((c) => {
-          const flip = randomBit();
-          assignments[c.clip_id] = flip ? { A: m1, B: m2 } : { A: m2, B: m1 };
-        });
-        return { pair: blindPairSelect.value, assignments, votes: {} };
+        const state = { pair: blindPairSelect.value, assignments: {}, votes: {} };
+        ensureBlindAssignments(state);
+        return state;
       }
 
       function loadOrInitBlindState() {
@@ -1195,8 +1226,9 @@
           const raw = window.localStorage.getItem(storageKey());
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.assignments && parsed.votes) {
+            if (parsed && typeof parsed === "object") {
               blindState = parsed;
+              if (ensureBlindAssignments(blindState)) saveBlindState();
               return;
             }
           }
@@ -1336,6 +1368,35 @@
         const pausesRel = clip.pause_positions_rel || [];
         const pausesMs = clip.pause_durations_ms || [];
 
+        // Assign each pause event and each phrase break 1-to-1 to its single nearest interior word boundary
+        const boundaryBadges = new Map();
+        const maxBoundaryIdx = spans.length - 2;
+        if (maxBoundaryIdx >= 0) {
+          breaks.forEach((bPos) => {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let i = 0; i <= maxBoundaryIdx; i++) {
+              const d = Math.abs(spans[i].rel_end - bPos);
+              if (d < bestDist) { bestDist = d; bestIdx = i; }
+            }
+            if (bestDist <= 0.14 && !boundaryBadges.has(bestIdx)) {
+              boundaryBadges.set(bestIdx, "∥ boundary");
+            }
+          });
+          pausesRel.forEach((pPos, pi) => {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let i = 0; i <= maxBoundaryIdx; i++) {
+              const d = Math.abs(spans[i].rel_end - pPos);
+              if (d < bestDist) { bestDist = d; bestIdx = i; }
+            }
+            if (bestDist <= 0.14) {
+              const ms = Math.round(pausesMs[pi] || 0);
+              boundaryBadges.set(bestIdx, `∥ +${ms}ms`);
+            }
+          });
+        }
+
         spans.forEach((w, idx) => {
           const pill = document.createElement("span");
           pill.className = "word-pill " + (w.is_function ? "func" : "content");
@@ -1349,19 +1410,11 @@
           pill.appendChild(wr);
           wordRibbonEl.appendChild(pill);
 
-          // Check if an interior phrase break falls right after this word
-          if (idx < spans.length - 1) {
-            const hasBreak = breaks.some(b => Math.abs(b - w.rel_end) <= 0.045);
-            let pauseIdx = -1;
-            pausesRel.forEach((pr, pi) => {
-              if (Math.abs(pr - w.rel_end) <= 0.075) pauseIdx = pi;
-            });
-            if (hasBreak || pauseIdx >= 0) {
-              const bm = document.createElement("span");
-              bm.className = "break-marker";
-              bm.textContent = pauseIdx >= 0 ? `∥ +${Math.round(pausesMs[pauseIdx])}ms` : "∥ boundary";
-              wordRibbonEl.appendChild(bm);
-            }
+          if (boundaryBadges.has(idx)) {
+            const bm = document.createElement("span");
+            bm.className = "break-marker";
+            bm.textContent = boundaryBadges.get(idx);
+            wordRibbonEl.appendChild(bm);
           }
         });
       }
@@ -1564,6 +1617,9 @@
       // ---- Blind A/B Ear Test Logic ----
       function renderBlindClip(autoplay) {
         const clip = manifest.clips[clipIdx];
+        // Immediately mask studio pause/F0 metadata so blind mode reveals zero hints on mode switch
+        metaEl.textContent = `${clip.cefr_level} · ${clip.natural_duration_s.toFixed(2)}s natural · Blind ear evaluation (method labels hidden)`;
+        if (ensureBlindAssignments(blindState)) saveBlindState();
         const vRec = (blindState.votes && blindState.votes[clip.clip_id]) || { choice: null, criteria: [], note: "" };
 
         // Update progress counter
@@ -1795,6 +1851,19 @@
         }
       });
 
+      function mapOutToInRel(clip, outRel) {
+        const lut = clip && clip.out_to_in_map;
+        if (activeTrack !== "tempowright" || !Array.isArray(lut) || lut.length < 2) {
+          return outRel;
+        }
+        const clamped = Math.min(1, Math.max(0, outRel));
+        const pos = clamped * (lut.length - 1);
+        const i0 = Math.floor(pos);
+        const i1 = Math.min(lut.length - 1, i0 + 1);
+        const frac = pos - i0;
+        return lut[i0] * (1 - frac) + lut[i1] * frac;
+      }
+
       audioEl.addEventListener("timeupdate", () => {
         const d = audioEl.duration || 0;
         const t = audioEl.currentTime || 0;
@@ -1805,13 +1874,19 @@
         scrubber.value = val;
         blindScrubber.value = val;
         if (activeMode === "studio" && d > 0 && manifest) {
-          const rel = Math.min(1, Math.max(0, t / d));
+          const outRel = Math.min(1, Math.max(0, t / d));
           const clip = manifest.clips[clipIdx];
-          drawStretchCurve(clip, rel);
+          const inRel = mapOutToInRel(clip, outRel);
+          drawStretchCurve(clip, inRel);
           const spans = clip.word_spans || [];
           document.querySelectorAll(".word-pill").forEach((pill) => {
             const w = spans[Number(pill.dataset.wordIdx)];
-            pill.classList.toggle("active-word", Boolean(w && rel >= w.rel_start && rel <= w.rel_end));
+            if (!w) { pill.classList.remove("active-word"); return; }
+            const useOut = activeTrack === "tempowright" && typeof w.out_rel_start === "number" && typeof w.out_rel_end === "number";
+            const start = useOut ? w.out_rel_start : w.rel_start;
+            const end = useOut ? w.out_rel_end : w.rel_end;
+            const pos = useOut ? outRel : inRel;
+            pill.classList.toggle("active-word", pos >= start && pos <= end);
           });
         }
       });
@@ -1824,8 +1899,14 @@
       blindScrubber.addEventListener("input", () => onScrub(blindScrubber));
 
       document.addEventListener("keydown", (e) => {
-        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target;
+        const tag = target && target.tagName ? target.tagName : "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         if (e.code === "Space") {
+          // Do not hijack Space when an interactive button/link/tab has keyboard focus
+          const role = target && target.getAttribute ? target.getAttribute("role") : "";
+          if (tag === "BUTTON" || tag === "A" || role === "tab" || role === "button") return;
           e.preventDefault();
           togglePlay();
         } else if (e.key === "ArrowRight") {

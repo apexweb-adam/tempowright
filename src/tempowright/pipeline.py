@@ -827,6 +827,7 @@ def build_demo_assets(
                 "pause_positions_rel": info["pause_positions_rel"],
                 "pause_durations_ms": info["pause_durations_ms"],
                 "phrase_breaks_rel": timing.get("phrase_breaks_rel", []),
+                "out_to_in_map": timing.get("out_to_in_map", []),
                 "timing_summary": {
                     "mean_content_stretch": timing.get("mean_content_stretch", 1.7),
                     "mean_function_stretch": timing.get("mean_function_stretch", 1.7),

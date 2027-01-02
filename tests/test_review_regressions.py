@@ -372,3 +372,66 @@ def test_p2_local_asr_refuses_empty_model_dir_offline(tmp_path: Path) -> None:
     empty_dir.mkdir()
     with pytest.raises(FileNotFoundError, match="download_models.sh"):
         LocalASREvaluator(empty_dir, local_files_only=True)
+
+
+def test_r5_single_word_with_trailing_silence_gets_zero_pre_boundary_boost() -> None:
+    from tempowright.prosody import align_plan_to_acoustics, plan_prosody, sample_aligned_word_fields
+
+    plan = plan_prosody("Hello.", "A1")
+    rms_db = np.full(150, -50.0, dtype=np.float32)
+    rms_db[10:70] = -8.0  # long trailing silence puts word rel_end around 0.47 (< 0.90)
+    aligned = align_plan_to_acoustics(plan, rms_db)
+    assert len(aligned.spans) == 1
+    assert aligned.spans[0].is_phrase_final is False
+    _, _, pre_bound = sample_aligned_word_fields(aligned, 150)
+    assert float(np.max(pre_bound)) == 0.0
+
+
+def test_r5_checkpoint_soup_uses_subset_voiced_unvoiced_medians(tmp_path: Path) -> None:
+    """Verify multi-threshold checkpoint soup produces distinct subset-fitted voiced/unvoiced weights."""
+    dev_dir = REPO_ROOT / "data" / "sample_synthetic" / "dev"
+    rows = read_metadata_tsv(dev_dir / "metadata.tsv")
+    model = TeacherTempoModel.fit(rows, dev_dir, n_ensemble_folds=3)
+    assert len(model.ensemble_checkpoints) == 3
+    # At least one checkpoint should differ in pause or phonetic weight across tiers/folds
+    unique_ckpts = {repr(c) for c in model.ensemble_checkpoints}
+    assert len(unique_ckpts) >= 2
+
+
+def test_r5_summarize_timing_matches_plan_clip_14pct_pause_radius_and_out_to_in_map() -> None:
+    from tempowright.acoustics import AcousticProfile
+    from tempowright.prosody import plan_prosody
+    from tempowright.tsm import PauseEvent
+
+    sr = 48_000
+    n_samples = 96_000
+    n_frames = 200
+    rms = np.full(n_frames, 0.2, dtype=np.float32)
+    rms_db = np.full(n_frames, -10.0, dtype=np.float32)
+    prof = AcousticProfile(
+        sr=sr,
+        n_samples=n_samples,
+        hop_samples=480,
+        n_frames=n_frames,
+        rms=rms,
+        rms_db=rms_db,
+        transient_prob=np.zeros(n_frames, dtype=np.float32),
+        voiced_prob=np.full(n_frames, 0.8, dtype=np.float32),
+        fricative_prob=np.zeros(n_frames, dtype=np.float32),
+        median_f0_hz=150.0,
+        noise_floor_rms=1e-4,
+        pause_fraction=0.0,
+    )
+    pros = plan_prosody("Although the station was crowded, we found seats near the front.", "B1")
+    rates = np.full(n_frames, 1.6, dtype=np.float32)
+    br_pos = pros.breaks[0].rel_pos
+    # Place pause at 11% away from planned break (>8%, <=14%): MUST be counted in mean_boundary_stretch
+    pe = PauseEvent(src_sample=int((br_pos + 0.11) * n_samples), duration_samples=int(0.10 * sr))
+    t_no_p = TeacherTempoModel.summarize_timing(rates, prof, pros, [])
+    t_with_p = TeacherTempoModel.summarize_timing(rates, prof, pros, [pe])
+    assert t_with_p["mean_boundary_stretch"] > t_no_p["mean_boundary_stretch"] + 0.2
+    # out_to_in_map must be monotonic from 0.0 to 1.0 and every word span must include out_rel_start/end
+    lut = t_with_p["out_to_in_map"]
+    assert len(lut) == 64 and lut[0] == 0.0 and lut[-1] == 1.0
+    assert all(a <= b for a, b in zip(lut[:-1], lut[1:]))
+    assert all("out_rel_start" in w and "out_rel_end" in w for w in t_with_p["word_spans"])
